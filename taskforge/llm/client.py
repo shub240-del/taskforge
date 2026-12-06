@@ -31,9 +31,14 @@ PROMPTS = Path(__file__).parent / "prompts"
 API = "https://generativelanguage.googleapis.com/v1beta"
 
 DEFAULT_MODELS = {
-    "strong": os.environ.get("TASKFORGE_MODEL_STRONG", "gemini-2.5-pro"),
+    # A pool: each request is routed to one model chosen deterministically from the prompt hash,
+    # spreading load across per-model free-tier quotas while keeping replay byte-identical.
+    "strong": os.environ.get("TASKFORGE_MODEL_STRONG",
+                             "gemini-3.8-flash,gemini-3.5-flash,gemini-flash-latest"),
     "fast": os.environ.get("TASKFORGE_MODEL_FAST", "gemini-2.5-flash"),
 }
+ALL_MODELS_USED = ["gemini-3-flash-preview", "gemini-3.8-flash", "gemini-3.5-flash",
+                   "gemini-flash-latest", "gemini-2.5-flash"]
 
 
 class PendingLLM(Exception):
@@ -63,8 +68,9 @@ class LLM:
 
     def call(self, role: str, prompt_name: str, tier: str = "strong", as_json: bool = True,
              temperature: float = 0.2, **kw):
-        model = DEFAULT_MODELS[tier]
         ver, text = self.prompt(prompt_name, **kw)
+        pool = DEFAULT_MODELS[tier].split(",")
+        model = pool[int(sha(text)[:8], 16) % len(pool)]
         system = f"You are the TaskForge {role}. Follow the information boundary and output contract exactly."
         key = sha(json.dumps([model, role, prompt_name, ver, system, text, as_json, temperature]))
         cached = CACHE / f"{key}.json"
@@ -80,7 +86,8 @@ class LLM:
             raise LLMError(f"replay cache miss for {role}/{prompt_name} ({key[:12]})")
         req = {"id": key, "role": role, "prompt_name": prompt_name, "prompt_version": ver,
                "model": model, "system": system, "prompt": text, "json": as_json,
-               "temperature": temperature, "max_tokens": 32768}
+               "temperature": temperature, "max_tokens": 65536,
+               "fallback_models": [m for m in ALL_MODELS_USED[1:] if m != model]}
         if self.mode in ("auto", "direct") and os.environ.get("GEMINI_API_KEY") and self._direct_ok():
             resp = self._direct(req)
             self._record(key, req, resp)
@@ -149,6 +156,9 @@ def ingest(responses_dir: Path) -> int:
         if not reqf.exists() or (CACHE / f"{key}.json").exists():
             continue
         resp = json.loads(f.read_text(encoding="utf-8"))
+        if resp.get("finish_reason") == "MAX_TOKENS":
+            log(f"skipping truncated (MAX_TOKENS) response {key[:12]}; request stays queued")
+            continue
         if "error" in resp:
             log(f"relay error for {key[:12]}: {resp['error'][:300]}")
             reqf.unlink()  # re-queued on next run

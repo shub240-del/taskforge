@@ -94,7 +94,7 @@ def main() -> None:
     env["TASKFORGE_REPORT"] = str(report)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     cmd = [sys.executable, "-m", "pytest", "-p", "taskforge_report", "-p", "no:cacheprovider",
-           "--continue-on-collection-errors", "-q", "-rN"]
+           "--continue-on-collection-errors", "-q", "-rfE", "--tb=short"]
     if a.only_feature:
         cmd += [f"tests/{f.name}" for f in sorted(a.feature_dir.glob("*.py"))]
     else:

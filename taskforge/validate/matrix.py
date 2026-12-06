@@ -36,7 +36,7 @@ def gate1(cfg: RepoConfig, d: TaskDraft, ex, baseline: dict) -> dict:
         "regressions_with_solution": regressions[:50],
         "f2p": f2p,
         "p2p_count": len(baseline["passed"]),
-        "log_tail": with_sol.get("log_tail", "")[-4000:] if failing_with_sol or regressions else "",
+        "log_tail": with_sol.get("log_tail", "")[:7000] if failing_with_sol or regressions else "",
     }
     report["pass"] = bool(f2p) and not failing_with_sol and not regressions and len(f2p) >= max(4, len(feats) // 2)
     return report

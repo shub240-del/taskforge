@@ -1,0 +1,165 @@
+[
+  {
+    "candidate": "regex-param-type",
+    "existing_identifiers": [],
+    "hits": [],
+    "new_identifiers": [
+      "click.Regex",
+      "RegexParamType"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "mutually-exclusive-options",
+    "existing_identifiers": [
+      "BadOptionUsage"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "mutually_exclusive"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "help-option-groups",
+    "existing_identifiers": [
+      "format_options"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "help_group"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "context-success-callback",
+    "existing_identifiers": [],
+    "hits": [],
+    "new_identifiers": [
+      "call_on_success",
+      "_success_callbacks"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "result-assertion-helpers",
+    "existing_identifiers": [],
+    "hits": [],
+    "new_identifiers": [
+      "assert_exit_code",
+      "assert_output_contains"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "choice-help-dict",
+    "existing_identifiers": [],
+    "hits": [],
+    "new_identifiers": [
+      "Choice(choices={...})",
+      "completion help"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "custom-usage-error-hints",
+    "existing_identifiers": [
+      "format_message"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "UsageError hint"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "echo-indent-support",
+    "existing_identifiers": [],
+    "hits": [],
+    "new_identifiers": [
+      "echo(indent=...)",
+      "secho(indent=...)"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "command-aliases",
+    "existing_identifiers": [
+      "resolve_command"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "Command(aliases=...)"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "int-range-multiple-of",
+    "existing_identifiers": [
+      "IntRange"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "multiple_of"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "required-unless-option",
+    "existing_identifiers": [
+      "MissingParameter"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "required_unless"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "custom-help-indent",
+    "existing_identifiers": [
+      "HelpFormatter"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "indent_string"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "parameter-envvar-callback",
+    "existing_identifiers": [
+      "resolve_envvar_value"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "envvar_callback"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  },
+  {
+    "candidate": "group-command-order",
+    "existing_identifiers": [
+      "list_commands"
+    ],
+    "hits": [],
+    "new_identifiers": [
+      "command_order"
+    ],
+    "novel": true,
+    "verdict": "novel"
+  }
+]

@@ -22,18 +22,20 @@ def full_clone(cfg: RepoConfig) -> Path:
 def check(cfg: RepoConfig, c: Candidate) -> dict:
     up = full_clone(cfg)
     base = cfg.work / "base"
-    hits = []
-    kws = [k for k in c.novelty_keywords if len(k) >= 5 and re.search(r"[A-Za-z]", k)][:6]
+    hits, existing, new = [], [], []
+    kws = [k for k in c.novelty_keywords if len(k) >= 4 and re.search(r"[A-Za-z]", k)][:8]
     for kw in kws:
-        # present already at the base commit?
-        g = subprocess.run(["git", "grep", "-n", "-F", kw, "--", "src", "docs", "CHANGES.md"], cwd=base,
+        g = subprocess.run(["git", "grep", "-n", "-F", kw, "--", "src"], cwd=base,
                            capture_output=True, text=True)
-        if g.stdout.strip():
-            hits.append({"keyword": kw, "where": "base_commit", "evidence": g.stdout.splitlines()[:3]})
-            continue
-        # added upstream after the base commit (any branch head / main)?
+        (existing if g.stdout.strip() else new).append(kw)
+    # Identifiers that already exist at base (e.g. `IntRange`) say nothing about whether the
+    # *feature* exists. The new identifiers a feature introduces are the signal: if any of them
+    # already appears upstream (later commits on main), the feature was shipped -> reject.
+    for kw in new:
         g2 = subprocess.run(["git", "grep", "-n", "-F", kw, "origin/HEAD", "--", "src", "docs", "CHANGES.md"],
                             cwd=up, capture_output=True, text=True)
         if g2.stdout.strip():
             hits.append({"keyword": kw, "where": "upstream_main", "evidence": g2.stdout.splitlines()[:3]})
-    return {"candidate": c.id, "keywords_checked": kws, "hits": hits, "novel": not hits}
+    verdict = "novel" if new and not hits else ("duplicate" if hits else "unverifiable")
+    return {"candidate": c.id, "new_identifiers": new, "existing_identifiers": existing,
+            "hits": hits, "verdict": verdict, "novel": verdict != "duplicate"}

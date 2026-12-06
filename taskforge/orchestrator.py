@@ -77,7 +77,9 @@ class Orchestrator:
             cands.append(c)
         novelty = [upstream_guard.check(self.cfg, c) for c in cands]
         dump_json(self.run_dir / "novelty.json", novelty)
-        novel = [c for c, nv in zip(cands, novelty) if nv["novel"]]
+        # prefer candidates whose novelty is positively verified; keep unverifiable ones as backups
+        novel = [c for c, nv in zip(cands, novelty) if nv["verdict"] == "novel"] + \
+                [c for c, nv in zip(cands, novelty) if nv["verdict"] == "unverifiable"]
         log(f"ideation: {len(cands)} candidates, {len(novel)} novel after upstream guard")
         ordered, div = select(novel, self.n)
         dump_json(self.run_dir / "diversity.json", div)
@@ -122,7 +124,7 @@ class Orchestrator:
             bad = res.get("details", {}).get("p2p_failed_ids", []) if res["reward"] is not None else ["<crash>"]
             if bad:
                 st["impl_feedback"] = (f"Your change broke existing tests: {bad[:15]}\n"
-                                       f"Log tail:\n{res.get('log_tail', res.get('apply_error', ''))[-3500:]}")
+                                       f"Log tail:\n{res.get('log_tail', res.get('apply_error', ''))[:5000]}")
                 st["impl_round"] = rnd + 1
                 d.history.append({"step": "impl", "round": rnd, "regressions": bad[:15]})
                 self.save()
@@ -155,11 +157,11 @@ class Orchestrator:
             # Decide who is wrong. Tests that pass on base are not F2P: ask to make them feature-specific.
             problems = []
             if g.get("error"):
-                problems.append(f"Collection/structure error: {g['error']}\n{g.get('log_tail', '')[-2500:]}")
+                problems.append(f"Collection/structure error: {g['error']}\n{g.get('log_tail', '')[:4000]}")
             if g.get("failing_with_solution"):
                 problems.append("These tests FAIL against a correct implementation of the spec. Unless the spec "
                                 "clearly requires the asserted behaviour, the test is over-specified or wrong:\n"
-                                f"{g['failing_with_solution']}\nFailure output:\n{g.get('log_tail', '')[-3500:]}")
+                                f"{g['failing_with_solution']}\nFailure output:\n{g.get('log_tail', '')[:5000]}")
             if g.get("passing_on_base"):
                 problems.append(f"These tests already PASS on the original code, so they do not test the new "
                                 f"feature (rewrite or drop them): {g['passing_on_base']}")
@@ -174,7 +176,7 @@ class Orchestrator:
                 st.pop("patch", None)
                 st["impl_round"] = 0
                 st["impl_feedback"] = ("Independent acceptance tests derived from the spec fail against your "
-                                       f"implementation. Re-read the spec carefully.\n{g.get('log_tail', '')[-3000:]}")
+                                       f"implementation. Re-read the spec carefully.\n{g.get('log_tail', '')[:5000]}")
                 self.save()
                 return self.step(d, st)
             self.save()
@@ -277,8 +279,8 @@ class Orchestrator:
         return d
 
     def llm_models(self):
-        from .llm.client import DEFAULT_MODELS
-        return set(DEFAULT_MODELS.values())
+        from .llm.client import ALL_MODELS_USED
+        return set(ALL_MODELS_USED)
 
     # ----------------------------------------------------------------- driver
     def run(self) -> dict:

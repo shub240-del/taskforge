@@ -36,7 +36,7 @@ def load_key(queue: Path) -> str:
     return key
 
 
-def http(method: str, url: str, key: str, body: dict | None = None, timeout: int = 600) -> dict:
+def http(method: str, url: str, key: str, body: dict | None = None, timeout: int = 420) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method,
                                  headers={"Content-Type": "application/json", "x-goog-api-key": key})
@@ -62,18 +62,28 @@ def handle(path: Path, queue: Path, key: str) -> None:
                 body["systemInstruction"] = {"parts": [{"text": req["system"]}]}
             if req.get("json"):
                 body["generationConfig"]["responseMimeType"] = "application/json"
-            last = None
-            for attempt in range(5):
-                try:
-                    res = http("POST", f"{API}/models/{req['model']}:generateContent", key, body)
+            models = [req["model"]] + [m for m in req.get("fallback_models", []) if m != req["model"]]
+            last, res = None, None
+            for model in models:
+                for attempt in range(3):
+                    try:
+                        res = http("POST", f"{API}/models/{model}:generateContent", key, body)
+                        req["model"] = model
+                        break
+                    except urllib.error.HTTPError as e:
+                        last = f"HTTP {e.code} ({model}): {e.read().decode()[:600]}"
+                        if e.code == 429 and "per day" in last:
+                            break  # daily quota gone for this model -> next model
+                        if e.code in (429, 500, 502, 503, 504):
+                            time.sleep(4 * (attempt + 1))
+                            continue
+                        raise RuntimeError(last)
+                    except (urllib.error.URLError, TimeoutError) as e:
+                        last = f"{type(e).__name__} ({model}): {e}"
+                        time.sleep(3)
+                if res is not None:
                     break
-                except urllib.error.HTTPError as e:
-                    last = f"HTTP {e.code}: {e.read().decode()[:1500]}"
-                    if e.code in (429, 500, 502, 503, 504):
-                        time.sleep(5 * (attempt + 1))
-                        continue
-                    raise RuntimeError(last)
-            else:
+            if res is None:
                 raise RuntimeError(last)
             cand = (res.get("candidates") or [{}])[0]
             text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))

@@ -39,6 +39,8 @@ def generate(repo: str = "click", n: int = 5, mode: str = "auto", parallel: int 
     o = Orchestrator(cfg, _executor(cfg, "local"), LLM(mode=mode), n=n, parallel_drafts=parallel)
     res = o.run()
     typer.echo(json.dumps(res, indent=1))
+    (ROOT / "queue").mkdir(exist_ok=True)
+    (ROOT / "queue" / "pending.txt").write_text("\n".join(o.llm.pending) + ("\n" if o.llm.pending else ""))
     if res["pending"]:
         raise typer.Exit(75)
 

@@ -58,7 +58,10 @@ def _collect(out: Path) -> dict:
     if (out / "details.json").exists():
         res["details"] = json.loads((out / "details.json").read_text())
     if (out / "pytest_stdout.txt").exists():
-        res["log_tail"] = (out / "pytest_stdout.txt").read_text()[-6000:]
+        txt = (out / "pytest_stdout.txt").read_text()
+        # keep the informative part: from the first ERRORS/FAILURES banner (else the tail)
+        idx = min([i for i in (txt.find("= ERRORS ="), txt.find("= FAILURES =")) if i >= 0], default=-1)
+        res["log_tail"] = txt[max(0, idx - 200):][:7000] if idx >= 0 else txt[-6000:]
     return res
 
 

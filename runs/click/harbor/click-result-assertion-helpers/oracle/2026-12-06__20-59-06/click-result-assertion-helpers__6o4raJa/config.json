@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-result-assertion-helpers"
+    },
+    "trial_name": "click-result-assertion-helpers__6o4raJa",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-result-assertion-helpers/oracle/2026-12-06__20-59-06",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "e32e2ba5-e720-479c-b1a3-4b8de7fae929"
+}

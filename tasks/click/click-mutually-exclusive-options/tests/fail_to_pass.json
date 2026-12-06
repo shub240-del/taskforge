@@ -1,0 +1,15 @@
+{
+  "runner": "pytest",
+  "count": 9,
+  "tests": [
+    "tests/test_feature_mutually_exclusive_options.py::test_basic_mutually_exclusive_conflict",
+    "tests/test_feature_mutually_exclusive_options.py::test_conflict_detected_via_opts_dict",
+    "tests/test_feature_mutually_exclusive_options.py::test_conflict_error_message_exact_format",
+    "tests/test_feature_mutually_exclusive_options.py::test_mutually_exclusive_envvar_conflict",
+    "tests/test_feature_mutually_exclusive_options.py::test_no_conflict_when_single_or_neither_option_provided",
+    "tests/test_feature_mutually_exclusive_options.py::test_nonexistent_param_in_mutually_exclusive_ignored",
+    "tests/test_feature_mutually_exclusive_options.py::test_option_init_and_decorator",
+    "tests/test_feature_mutually_exclusive_options.py::test_resilient_parsing_skips_validation",
+    "tests/test_feature_mutually_exclusive_options.py::test_self_conflict_ignored"
+  ]
+}

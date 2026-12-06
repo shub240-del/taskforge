@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-mutually-exclusive-options"
+    },
+    "trial_name": "click-mutually-exclusive-options__sXCtcqJ",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-mutually-exclusive-options/nop/2026-12-06__21-09-53",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "1fd93f5d-5ac3-4cc8-97c7-9422d11adb04"
+}

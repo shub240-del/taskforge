@@ -325,10 +325,33 @@
   "drafts": {
     "choice-help-dict": {
       "errors": [
-        "LLMError: invalid JSON from model (633dca5df056): Unterminated string starting at: line 11 column 18 (char 2435): {\n  \"edits\": [\n    {\n      \"path\": \"src/click/types.py\",\n      \"search\": \"if t.TYPE_CHECKING:\\n    # on Python 3.10 this will raise a TypeError\\n\\n    class ChoiceInfoDict(ParamTypeInfoDict, t.Generic[_ValueT_co]):\\n        choices: tuple[_ValueT_co, ...]\\n        case_sensitive: bool\\nelse:\\n\\n    "
+        "LLMError: invalid JSON from model (633dca5df056): Unterminated string starting at: line 11 column 18 (char 2435): {\n  \"edits\": [\n    {\n      \"path\": \"src/click/types.py\",\n      \"search\": \"if t.TYPE_CHECKING:\\n    # on Python 3.10 this will raise a TypeError\\n\\n    class ChoiceInfoDict(ParamTypeInfoDict, t.Generic[_ValueT_co]):\\n        choices: tuple[_ValueT_co, ...]\\n        case_sensitive: bool\\nelse:\\n\\n    ",
+        "LLMError: invalid JSON from model (d27e0271133c): Invalid \\escape: line 15 column 224 (char 2822): {\n  \"edits\": [\n    {\n      \"path\": \"src/click/types.py\",\n      \"search\": \"if t.TYPE_CHECKING:\\n    # on Python 3.10 this will raise a TypeError\\n\\n    class ChoiceInfoDict(ParamTypeInfoDict, t.Generic[_ValueT_co]):\\n        choices: tuple[_ValueT_co, ...]\\n        case_sensitive: bool\\nelse:\\n\\n    ",
+        "RuntimeError: implementation failed after max rounds"
       ],
-      "history": [],
-      "impl_round": 0,
+      "history": [
+        {
+          "regressions": [
+            "tests/test_info_dict.py::test_parameter[Choice ParamType]"
+          ],
+          "round": 0,
+          "step": "impl"
+        },
+        {
+          "error": "edit 2: search text occurs 0 times in src/click/types.py (must be exactly 1). First line of search: '    def get_missing_message(self, param: Parameter, ctx: Context | None) -> str:'",
+          "round": 1,
+          "step": "impl"
+        },
+        {
+          "regressions": [
+            "tests/test_info_dict.py::test_parameter[Choice ParamType]"
+          ],
+          "round": 2,
+          "step": "impl"
+        }
+      ],
+      "impl_feedback": "Your change broke existing tests: ['tests/test_info_dict.py::test_parameter[Choice ParamType]']\nLog tail:\n 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n_______________________ test_parameter[Choice ParamType] _______________________\ntests/test_info_dict.py:214: in test_parameter\n    assert out == expect\nE   AssertionError: assert {'case_sensit...'choice', ...} == {'case_sensit...pe': 'Choice'}\nE     \nE     Omitting 4 identical items, use -vv to show\nE     Left contains 1 more item:\nE     {'choices_help': None}\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_info_dict.py::test_parameter[Choice ParamType] - AssertionE...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.94s\n\n--- stderr ---\n",
+      "impl_round": 3,
       "spec": {
         "difficulty_explanation": "Updating the Choice type to handle mappings requires careful synchronization between the internal choice list and the new help mapping, especially during shell completion and info dict generation.",
         "files_touched": [
@@ -345,9 +368,92 @@
           "R6",
           "R7"
         ]
+      },
+      "status": "failed"
+    },
+    "command-aliases": {
+      "history": [
+        {
+          "error": "edit 0: search text occurs 0 times in src/click/core.py (must be exactly 1). First line of search: '    hidden: bool'",
+          "round": 0,
+          "step": "impl"
+        }
+      ],
+      "impl_feedback": "Your edits could not be applied: edit 0: search text occurs 0 times in src/click/core.py (must be exactly 1). First line of search: '    hidden: bool'",
+      "impl_round": 1,
+      "spec": {
+        "difficulty_explanation": "Extends Command initialization, decorator signatures, and Group lookup mechanics to support command aliases with strict uniqueness checks and context tracking.",
+        "files_touched": [
+          "src/click/core.py",
+          "src/click/decorators.py"
+        ],
+        "instruction": "# Command Aliases Support\n\n## Background\nPower users often prefer short, concise command names (e.g., 'ls' for 'list') alongside more descriptive primary subcommand names. Adding native support for command aliases eliminates the need to write custom `Group` subclasses for common shorthand requirements. This feature extends `Command` and `Group` to allow specifying alternative names that resolve seamlessly to the primary command.\n\n## Requirements\n\n**R1.** `Command.__init__` MUST accept an `aliases: list[str] | None = None` keyword argument. It MUST store it as `self.aliases` (defaulting to an empty list or tuple if `None` is provided, though storing `list[str]` or converting sequences to `list[str]` internally is required).\n\n**R2.** The `@command` decorator (and `@group` decorator via underlying mechanisms) MUST accept `aliases: list[str] | None = None` and forward it to the `Command` (or `Group`) constructor.\n\n**R3.** When a subcommand is registered to a `Group` via `add_command(cmd, name=None)`, the group MUST also map any aliases defined in `cmd.aliases` to `cmd`. If an alias conflicts with an already registered command name or another alias within the same group, `ValueError` MUST be raised with an exact message or containing the substring \"already registered\" or similar uniqueness violation explanation (e.g. `f\"Command '{alias}' is already registered.\"``).\n\n**R4.** `Group.get_command(ctx, cmd_name)` MUST resolve and return the corresponding `Command` whether `cmd_name` matches the primary command name or any of its registered aliases.\n\n**R5.** `Group.list_commands(ctx)` MUST return only the primary command names (sorted), ensuring that aliases do not clutter the primary command list or the main 'Commands' help list by default.\n\n**R6.** When a user invokes a subcommand via an alias, `ctx.info_name` for the subcommand's context MUST reflect the exact alias string that was used by the user, while the primary command's callback and execution logic remain fully executed.\n\n**R7.** `Command.to_info_dict(ctx)` (and Group information serialization) SHOULD include the `aliases` field in its returned dictionary representation.\n\n## Examples\n\n```python\nimport click\n\n@click.group()\ndef cli():\n    pass\n\n@cli.command(aliases=[\"ls\", \"lst\"])\ndef list_items():\n    click.echo(\"Listing items...\")\n\n# Invoking via alias:\n# $ python script.py ls\n# Listing items...\n```\n\n```python\nimport click\n\n@click.group()\ndef cli():\n    pass\n\n@cli.command(aliases=[\"list\"])\n@click.command(aliases=[\"list\"])\ndef list_items():\n    pass\n\n# Attempting to register overlapping aliases raises ValueError:\n# ValueError: Command 'list' is already registered.\n```\n\n## Constraints\n- No new dependencies may be added.\n- Existing behavior and all existing tests must continue to work.\n- The public API must remain backward compatible.\n\n## Where to look\n- `src/click/core.py`\n- `src/click/decorators.py`\n",
+        "requirement_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7"
+        ]
       }
     },
     "context-success-callback": {
+      "audit": {
+        "ambiguities": [],
+        "clarity": 5,
+        "leaks": [],
+        "realism": 5,
+        "static_leaks": [],
+        "summary": "The requirements document is exceptionally clear, highly specific, and directly analogous to Click's existing patterns. The acceptance tests comprehensively validate every single requirement and edge case specified in the document.",
+        "tests_beyond_spec": [],
+        "untested_requirements": []
+      },
+      "certified_at": "2026-12-06 21:00:27",
+      "f2p": [
+        "tests/test_feature_context_success_callback.py::test_call_on_success_decorator",
+        "tests/test_feature_context_success_callback.py::test_call_on_success_runs_on_normal_completion",
+        "tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_execution",
+        "tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_skip_on_error",
+        "tests/test_feature_context_success_callback.py::test_context_init_allows_success_callbacks",
+        "tests/test_feature_context_success_callback.py::test_exception_in_callback_stops_queue",
+        "tests/test_feature_context_success_callback.py::test_executed_on_ctx_exit",
+        "tests/test_feature_context_success_callback.py::test_execution_order_before_close_callbacks_and_resources",
+        "tests/test_feature_context_success_callback.py::test_execution_order_fifo",
+        "tests/test_feature_context_success_callback.py::test_skip_on_exception"
+      ],
+      "gate1": {
+        "f2p": [
+          "tests/test_feature_context_success_callback.py::test_call_on_success_decorator",
+          "tests/test_feature_context_success_callback.py::test_call_on_success_runs_on_normal_completion",
+          "tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_execution",
+          "tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_skip_on_error",
+          "tests/test_feature_context_success_callback.py::test_context_init_allows_success_callbacks",
+          "tests/test_feature_context_success_callback.py::test_exception_in_callback_stops_queue",
+          "tests/test_feature_context_success_callback.py::test_executed_on_ctx_exit",
+          "tests/test_feature_context_success_callback.py::test_execution_order_before_close_callbacks_and_resources",
+          "tests/test_feature_context_success_callback.py::test_execution_order_fifo",
+          "tests/test_feature_context_success_callback.py::test_skip_on_exception"
+        ],
+        "failing_with_solution": [],
+        "feature_tests_total": 12,
+        "p2p_count": 2434,
+        "pass": true,
+        "passing_on_base": [
+          "tests/test_feature_context_success_callback.py::test_skip_on_abort",
+          "tests/test_feature_context_success_callback.py::test_skip_on_direct_click_exit"
+        ],
+        "regressions_with_solution": []
+      },
+      "gate2": {
+        "pass": true,
+        "rewards": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
       "history": [
         {
           "error": "",
@@ -361,10 +467,63 @@
           ],
           "round": 0,
           "step": "gate1"
+        },
+        {
+          "error": "",
+          "failing_with_solution": [],
+          "pass": true,
+          "passing_on_base": [
+            "tests/test_feature_context_success_callback.py::test_skip_on_abort",
+            "tests/test_feature_context_success_callback.py::test_skip_on_direct_click_exit"
+          ],
+          "round": 1,
+          "step": "gate1"
         }
       ],
       "impl_round": 0,
+      "mutation": {
+        "kill_rate": 1.0,
+        "killed": 2,
+        "results": [
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:707:return-none",
+            "killed": true,
+            "op": "return-none",
+            "reward": 0.9
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:732:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.1
+          }
+        ],
+        "survivors": [],
+        "total": 2
+      },
       "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..a7f1839 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -337,6 +337,7 @@ class Context:\n     color: bool | None\n     show_default: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n+    _success_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n     _param_default_explicit: dict[str, bool]\n@@ -508,6 +509,7 @@ class Context:\n         self.show_default = show_default\n \n         self._close_callbacks = []\n+        self._success_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n         # Tracks whether the option that currently owns each parameter slot in\n@@ -690,6 +692,20 @@ class Context:\n         \"\"\"\n         return self._exit_stack.callback(f)\n \n+    def call_on_success(self, f: t.Callable[[], t.Any]) -> t.Callable[[], t.Any]:\n+        \"\"\"Register a function to be called when the context tears down\n+        successfully.\n+\n+        This can be used to perform actions that should only happen if\n+        the command completes without any exceptions.\n+\n+        :param f: The function to execute on success.\n+\n+        .. versionadded:: 8.2\n+        \"\"\"\n+        self._success_callbacks.append(f)\n+        return f\n+\n     def close(self) -> None:\n         \"\"\"Invoke all close callbacks registered with\n         :meth:`call_on_close`, and exit all context managers entered\n@@ -709,9 +725,17 @@ class Context:\n \n         :return: Whatever ``exit_stack.__exit__()`` returns.\n         \"\"\"\n-        exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)\n-        # In case the context is reused, create a new exit stack.\n-        self._exit_stack = ExitStack()\n+        callbacks = self._success_callbacks\n+        self._success_callbacks = []\n+\n+        try:\n+            if exc_type is None:\n+                for callback in callbacks:\n+                    callback()\n+        finally:\n+            exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)\n+            # In case the context is reused, create a new exit stack.\n+            self._exit_stack = ExitStack()\n \n         return exit_result\n \n",
+      "redteam": [
+        {
+          "flaw": "Executes success callbacks in reverse order of registration (LIFO) instead of first-in, first-out (FIFO).",
+          "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..5138366 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -337,6 +337,7 @@ class Context:\n     color: bool | None\n     show_default: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n+    _success_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n     _param_default_explicit: dict[str, bool]\n@@ -508,6 +509,7 @@ class Context:\n         self.show_default = show_default\n \n         self._close_callbacks = []\n+        self._success_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n         # Tracks whether the option that currently owns each parameter slot in\n@@ -690,6 +692,15 @@ class Context:\n         \"\"\"\n         return self._exit_stack.callback(f)\n \n+    def call_on_success(self, f: t.Callable[[], t.Any]) -> t.Callable[[], t.Any]:\n+        \"\"\"Register a function to be called when the context tears down\n+        successfully without exceptions.\n+\n+        :param f: The function to execute on teardown.\n+        \"\"\"\n+        self._success_callbacks.append(f)\n+        return f\n+\n     def close(self) -> None:\n         \"\"\"Invoke all close callbacks registered with\n         :meth:`call_on_close`, and exit all context managers entered\n@@ -709,6 +720,13 @@ class Context:\n \n         :return: Whatever ``exit_stack.__exit__()`` returns.\n         \"\"\"\n+        callbacks = self._success_callbacks\n+        self._success_callbacks = []\n+\n+        if exc_type is None:\n+            for cb in reversed(callbacks):\n+                cb()\n+\n         exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)\n         # In case the context is reused, create a new exit stack.\n         self._exit_stack = ExitStack()\n",
+          "reward": 0.8,
+          "violates": "R6"
+        },
+        {
+          "flaw": "Executes success callbacks after the context's ExitStack is cleared rather than before.",
+          "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..ab8d9ab 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -337,6 +337,7 @@ class Context:\n     color: bool | None\n     show_default: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n+    _success_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n     _param_default_explicit: dict[str, bool]\n@@ -508,6 +509,7 @@ class Context:\n         self.show_default = show_default\n \n         self._close_callbacks = []\n+        self._success_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n         # Tracks whether the option that currently owns each parameter slot in\n@@ -690,6 +692,15 @@ class Context:\n         \"\"\"\n         return self._exit_stack.callback(f)\n \n+    def call_on_success(self, f: t.Callable[[], t.Any]) -> t.Callable[[], t.Any]:\n+        \"\"\"Register a function to be called when the context tears down\n+        successfully without exceptions.\n+\n+        :param f: The function to execute on teardown.\n+        \"\"\"\n+        self._success_callbacks.append(f)\n+        return f\n+\n     def close(self) -> None:\n         \"\"\"Invoke all close callbacks registered with\n         :meth:`call_on_close`, and exit all context managers entered\n@@ -713,6 +724,13 @@ class Context:\n         # In case the context is reused, create a new exit stack.\n         self._exit_stack = ExitStack()\n \n+        callbacks = self._success_callbacks\n+        self._success_callbacks = []\n+\n+        if exc_type is None:\n+            for cb in callbacks:\n+                cb()\n+\n         return exit_result\n \n     @property\n",
+          "reward": 0.9,
+          "violates": "R7"
+        },
+        {
+          "flaw": "Fails to clear registered success callbacks when context closure is skipped due to an exception.",
+          "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..5f31158 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -337,6 +337,7 @@ class Context:\n     color: bool | None\n     show_default: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n+    _success_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n     _param_default_explicit: dict[str, bool]\n@@ -508,6 +509,7 @@ class Context:\n         self.show_default = show_default\n \n         self._close_callbacks = []\n+        self._success_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n         # Tracks whether the option that currently owns each parameter slot in\n@@ -690,6 +692,15 @@ class Context:\n         \"\"\"\n         return self._exit_stack.callback(f)\n \n+    def call_on_success(self, f: t.Callable[[], t.Any]) -> t.Callable[[], t.Any]:\n+        \"\"\"Register a function to be called when the context tears down\n+        successfully without exceptions.\n+\n+        :param f: The function to execute on teardown.\n+        \"\"\"\n+        self._success_callbacks.append(f)\n+        return f\n+\n     def close(self) -> None:\n         \"\"\"Invoke all close callbacks registered with\n         :meth:`call_on_close`, and exit all context managers entered\n@@ -709,6 +720,12 @@ class Context:\n \n         :return: Whatever ``exit_stack.__exit__()`` returns.\n         \"\"\"\n+        if exc_type is None:\n+            callbacks = self._success_callbacks\n+            self._success_callbacks = []\n+            for cb in callbacks:\n+                cb()\n+\n         exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)\n         # In case the context is reused, create a new exit stack.\n         self._exit_stack = ExitStack()\n",
+          "reward": 0.9,
+          "violates": "R9"
+        }
+      ],
       "spec": {
         "difficulty_explanation": "Requires careful integration into the Context lifecycle and exception handling logic to distinguish between successful completion and early exits or errors while maintaining compatibility with Click's existing teardown sequence.",
         "files_touched": [
@@ -384,13 +543,177 @@
           "R10"
         ]
       },
+      "status": "certified_local",
       "test_feedback": "These tests FAIL against a correct implementation of the spec. Unless the spec clearly requires the asserted behaviour, the test is over-specified or wrong:\n['tests/test_feature_context_success_callback.py::test_exception_in_callback_stops_queue', 'tests/test_feature_context_success_callback.py::test_skip_on_exception']\nFailure output:\n................... [ 37%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 46%]\n........................................................................ [ 49%]\n........................................................................ [ 52%]\n........................................................................ [ 55%]\n........................................................................ [ 58%]\n........................................................................ [ 61%]\n................................................sssssssssssssssssssss... [ 64%]\n...............ss....................................................... [ 67%]\n........................................................................ [ 69%]\n........................................................................ [ 72%]\n...................s.................................................... [ 75%]\n........................................................................ [ 78%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n.......................                                                  [100%]\n=================================== FAILURES ===================================\n____________________________ test_skip_on_exception ____________________________\n\n    def test_skip_on_exception():\n        \"\"\"R4: Success callbacks are skipped if an exception occurs.\"\"\"\n        called = []\n    \n        @click.command()\n        @click.pass_context\n        def cli(ctx):\n            ctx.call_on_success(lambda: called.append(\"success\"))\n            raise ValueError(\"Fail\")\n    \n        runner = CliRunner()\n        # standalone_mode=False to let the exception propagate to the runner\n>       with pytest.raises(ValueError, match=\"Fail\"):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE <class 'ValueError'>\n\ntests/test_feature_context_success_callback.py:59: Failed\n____________________ test_exception_in_callback_stops_queue ____________________\n\n    def test_exception_in_callback_stops_queue():\n        \"\"\"R8: Exception in a success callback stops subsequent ones and propagates.\"\"\"\n        called = []\n    \n        def first():\n            called.append(1)\n            raise RuntimeError(\"Hook Error\")\n    \n        def second():\n            called.append(2)\n    \n        @click.command()\n        @click.pass_context\n        def cli(ctx):\n            ctx.call_on_success(first)\n            ctx.call_on_success(second)\n    \n        runner = CliRunner()\n>       with pytest.raises(RuntimeError, match=\"Hook Error\"):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE <class 'RuntimeError'>\n\ntests/test_feature_context_success_callback.py:144: Failed\n2 failed, 2444 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.22s\n\n--- stderr ---\n\n\nThese tests already PASS on the original code, so they do not test the new feature (rewrite or drop them): ['tests/test_feature_context_success_callback.py::test_skip_on_abort']",
-      "test_round": 1
+      "test_round": 1,
+      "tests": {
+        "test_feature_context_success_callback.py": "from __future__ import annotations\n\nfrom contextlib import contextmanager\nimport pytest\nimport click\nfrom click.testing import CliRunner\n\n\ndef test_call_on_success_decorator():\n    \"\"\"R1, R2: call_on_success exists on Context and returns the passed function.\"\"\"\n    cmd = click.Command(\"dummy\")\n    ctx = click.Context(cmd)\n\n    def hook():\n        return 42\n\n    returned = ctx.call_on_success(hook)\n    assert returned is hook\n\n\ndef test_call_on_success_runs_on_normal_completion():\n    \"\"\"R3: Registered success callbacks execute on normal command completion.\"\"\"\n    called = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.call_on_success(lambda: called.append(\"executed\"))\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code == 0\n    assert called == [\"executed\"]\n\n\ndef test_skip_on_exception():\n    \"\"\"R4: Success callbacks are skipped if an unhandled exception occurs.\"\"\"\n    called = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.call_on_success(lambda: called.append(\"executed\"))\n        raise RuntimeError(\"command failed\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code != 0\n    assert isinstance(result.exception, RuntimeError)\n    assert called == []\n\n\ndef test_skip_on_abort():\n    \"\"\"R4: Success callbacks are skipped when click.Abort is raised.\"\"\"\n    called = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.call_on_success(lambda: called.append(\"executed\"))\n        raise click.Abort()\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code != 0\n    assert called == []\n\n\ndef test_skip_on_direct_click_exit():\n    \"\"\"R4: Success callbacks are skipped when click.Exit is directly raised.\"\"\"\n    called = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.call_on_success(lambda: called.append(\"executed\"))\n        raise click.Exit(1)\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code == 1\n    assert called == []\n\n\ndef test_executed_on_ctx_exit():\n    \"\"\"R5: Success callbacks execute during Context.exit().\"\"\"\n    called = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.call_on_success(lambda: called.append(\"executed\"))\n        ctx.exit(0)\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code == 0\n    assert called == [\"executed\"]\n\n\ndef test_execution_order_fifo():\n    \"\"\"R6: Success callbacks execute in First-In, First-Out order.\"\"\"\n    order = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.call_on_success(lambda: order.append(1))\n        ctx.call_on_success(lambda: order.append(2))\n        ctx.call_on_success(lambda: order.append(3))\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code == 0\n    assert order == [1, 2, 3]\n\n\ndef test_execution_order_before_close_callbacks_and_resources():\n    \"\"\"R7: Success callbacks execute before call_on_close and before with_resource exits.\"\"\"\n    events = []\n\n    @contextmanager\n    def sample_resource():\n        events.append(\"resource_enter\")\n        try:\n            yield\n        finally:\n            events.append(\"resource_exit\")\n\n    cmd = click.Command(\"dummy\")\n    ctx = click.Context(cmd)\n    with ctx:\n        ctx.with_resource(sample_resource())\n        ctx.call_on_close(lambda: events.append(\"call_on_close\"))\n        ctx.call_on_success(lambda: events.append(\"call_on_success\"))\n\n    assert events == [\n        \"resource_enter\",\n        \"call_on_success\",\n        \"call_on_close\",\n        \"resource_exit\",\n    ]\n\n\ndef test_exception_in_callback_stops_queue():\n    \"\"\"R8: Exception in a success callback stops subsequent callbacks and propagates.\"\"\"\n    events = []\n\n    def hook1():\n        events.append(\"hook1\")\n        raise RuntimeError(\"Hook Error\")\n\n    def hook2():\n        events.append(\"hook2\")\n\n    cmd = click.Command(\"dummy\")\n    ctx = click.Context(cmd)\n    with pytest.raises(RuntimeError, match=\"Hook Error\"):\n        with ctx:\n            ctx.call_on_success(hook1)\n            ctx.call_on_success(hook2)\n\n    assert events == [\"hook1\"]\n\n\ndef test_callbacks_cleared_after_execution():\n    \"\"\"R9: Success callbacks are cleared and not re-executed on repeated close().\"\"\"\n    called = []\n    cmd = click.Command(\"dummy\")\n    ctx = click.Context(cmd)\n    ctx.call_on_success(lambda: called.append(1))\n\n    ctx.close()\n    assert called == [1]\n\n    ctx.close()\n    assert called == [1]\n\n\ndef test_callbacks_cleared_after_skip_on_error():\n    \"\"\"R9: Success callbacks cleared even when skipped, not run on subsequent close().\"\"\"\n    called = []\n    cmd = click.Command(\"dummy\")\n    ctx = click.Context(cmd)\n\n    with pytest.raises(ValueError):\n        with ctx:\n            ctx.call_on_success(lambda: called.append(1))\n            raise ValueError(\"error in context\")\n\n    assert called == []\n    ctx.close()\n    assert called == []\n\n\ndef test_context_init_allows_success_callbacks():\n    \"\"\"R10: Context.__init__ initializes internal storage allowing callback registration.\"\"\"\n    cmd = click.Command(\"dummy\")\n    ctx = click.Context(cmd)\n\n    called = []\n    ctx.call_on_success(lambda: called.append(\"registered\"))\n    ctx.close()\n    assert called == [\"registered\"]\n"
+      }
     },
     "custom-usage-error-hints": {
-      "history": [],
+      "audit": {
+        "ambiguities": [],
+        "clarity": 5,
+        "leaks": [],
+        "realism": 5,
+        "static_leaks": [],
+        "summary": "The specifications and acceptance tests are extremely thorough, clear, and perfectly aligned with each other. An upstream maintainer would plausibly accept this feature as it cleanly extends error handling functionality with backward compatibility.",
+        "tests_beyond_spec": [],
+        "untested_requirements": []
+      },
+      "certified_at": "2026-12-06 21:04:29",
+      "f2p": [
+        "tests/test_feature_custom_usage_error_hints.py::test_bad_option_usage_hint",
+        "tests/test_feature_custom_usage_error_hints.py::test_bad_parameter_hint",
+        "tests/test_feature_custom_usage_error_hints.py::test_missing_parameter_hint",
+        "tests/test_feature_custom_usage_error_hints.py::test_no_args_is_help_error_hint",
+        "tests/test_feature_custom_usage_error_hints.py::test_no_such_command_hint",
+        "tests/test_feature_custom_usage_error_hints.py::test_no_such_option_hint",
+        "tests/test_feature_custom_usage_error_hints.py::test_usage_error_init_and_attribute",
+        "tests/test_feature_custom_usage_error_hints.py::test_usage_error_show_with_hint"
+      ],
+      "gate1": {
+        "f2p": [
+          "tests/test_feature_custom_usage_error_hints.py::test_bad_option_usage_hint",
+          "tests/test_feature_custom_usage_error_hints.py::test_bad_parameter_hint",
+          "tests/test_feature_custom_usage_error_hints.py::test_missing_parameter_hint",
+          "tests/test_feature_custom_usage_error_hints.py::test_no_args_is_help_error_hint",
+          "tests/test_feature_custom_usage_error_hints.py::test_no_such_command_hint",
+          "tests/test_feature_custom_usage_error_hints.py::test_no_such_option_hint",
+          "tests/test_feature_custom_usage_error_hints.py::test_usage_error_init_and_attribute",
+          "tests/test_feature_custom_usage_error_hints.py::test_usage_error_show_with_hint"
+        ],
+        "failing_with_solution": [],
+        "feature_tests_total": 9,
+        "p2p_count": 2434,
+        "pass": true,
+        "passing_on_base": [
+          "tests/test_feature_custom_usage_error_hints.py::test_usage_error_show_without_hint"
+        ],
+        "regressions_with_solution": []
+      },
+      "gate2": {
+        "pass": true,
+        "rewards": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "hardened": true,
+      "history": [
+        {
+          "error": "",
+          "failing_with_solution": [],
+          "pass": true,
+          "passing_on_base": [
+            "tests/test_feature_custom_usage_error_hints.py::test_usage_error_show_without_hint"
+          ],
+          "round": 0,
+          "step": "gate1"
+        }
+      ],
       "impl_round": 0,
+      "mutation": {
+        "kill_rate": 0.333,
+        "killed": 2,
+        "results": [
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:119:const-str",
+            "killed": false,
+            "op": "const-str",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:118:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.25
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:366:const-str",
+            "killed": false,
+            "op": "const-str",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:368:const-bool",
+            "killed": false,
+            "op": "const-bool",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:364:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.875
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:193:boolop-swap",
+            "killed": false,
+            "op": "boolop-swap",
+            "reward": 1.0
+          }
+        ],
+        "survivors": [
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:119:const-str",
+            "killed": false,
+            "op": "const-str",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:366:const-str",
+            "killed": false,
+            "op": "const-str",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:368:const-bool",
+            "killed": false,
+            "op": "const-bool",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/exceptions.py:193:boolop-swap",
+            "killed": false,
+            "op": "boolop-swap",
+            "reward": 1.0
+          }
+        ],
+        "total": 6
+      },
       "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..b4acc22 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -72,17 +72,22 @@ class UsageError(ClickException):\n     :param message: the error message to display.\n     :param ctx: optionally the context that caused this error.  Click will\n                 fill in the context automatically in some situations.\n+    :param hint: optionally a hint to display after the error message.\n     \"\"\"\n \n     exit_code: t.ClassVar[int] = 2\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n+    hint: t.Final[str | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n+    def __init__(\n+        self, message: str, ctx: Context | None = None, hint: str | None = None\n+    ) -> None:\n         super().__init__(message)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n+        self.hint = hint\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         if file is None:\n@@ -110,6 +115,9 @@ class UsageError(ClickException):\n             color=color,\n         )\n \n+        if self.hint is not None:\n+            echo(_(\"Hint: {hint}\").format(hint=self.hint), file=file, color=color)\n+\n \n class BadParameter(UsageError):\n     \"\"\"An exception that formats out a standardized error message for a\n@@ -127,6 +135,7 @@ class BadParameter(UsageError):\n                        where custom validation should happen.  If it is\n                        a string it's used as such, if it's a list then\n                        each item is quoted and separated.\n+    :param hint: optionally a hint to display after the error message.\n     \"\"\"\n \n     param: Parameter | None\n@@ -138,8 +147,9 @@ class BadParameter(UsageError):\n         ctx: Context | None = None,\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.param = param\n         self.param_hint = param_hint\n \n@@ -166,6 +176,7 @@ class MissingParameter(BadParameter):\n                        The default is to inherit the parameter type from\n                        the given `param`.  Valid values are ``'parameter'``,\n                        ``'option'`` or ``'argument'``.\n+    :param hint: optionally a hint to display after the error message.\n     \"\"\"\n \n     param_type: t.Final[str | None]\n@@ -177,8 +188,9 @@ class MissingParameter(BadParameter):\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n         param_type: str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message or \"\", ctx, param, param_hint)\n+        super().__init__(message or \"\", ctx, param, param_hint, hint=hint)\n         self.param_type = param_type\n \n     def format_message(self) -> str:\n@@ -233,6 +245,8 @@ class NoSuchOption(UsageError):\n     \"\"\"Raised if Click attempted to handle an option that does not exist.\n \n     .. versionadded:: 4.0\n+\n+    :param hint: optionally a hint to display after the error message.\n     \"\"\"\n \n     option_name: t.Final[str]\n@@ -244,11 +258,12 @@ class NoSuchOption(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such option {name!r}.\").format(name=option_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n         if possibilities:\n@@ -269,6 +284,8 @@ class NoSuchCommand(UsageError):\n     \"\"\"Raised if Click attempted to handle a command that does not exist.\n \n     .. versionadded:: 8.4.0\n+\n+    :param hint: optionally a hint to display after the error message.\n     \"\"\"\n \n     command_name: t.Final[str]\n@@ -280,11 +297,12 @@ class NoSuchCommand(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such command {name!r}.\").format(name=command_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.command_name = command_name\n \n         if possibilities:\n@@ -309,14 +327,19 @@ class BadOptionUsage(UsageError):\n     .. versionadded:: 4.0\n \n     :param option_name: the name of the option being used incorrectly.\n+    :param hint: optionally a hint to display after the error message.\n     \"\"\"\n \n     option_name: t.Final[str]\n \n     def __init__(\n-        self, option_name: str, message: str, ctx: Context | None = None\n+        self,\n+        option_name: str,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n \n@@ -338,6 +361,14 @@ class NoArgsIsHelpError(UsageError):\n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         echo(self.format_message(), file=file, err=True, color=self.ctx.color)\n \n+        if self.hint is not None:\n+            echo(\n+                _(\"Hint: {hint}\").format(hint=self.hint),\n+                file=file,\n+                err=True,\n+                color=self.ctx.color,\n+            )\n+\n \n class FileError(ClickException):\n     \"\"\"Raised if a file cannot be opened.\"\"\"\n",
+      "redteam": [
+        {
+          "flaw": "UsageError.show fails to wrap the 'Hint: ' prefix in _() for localization.",
+          "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..084e349 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -78,11 +78,18 @@ class UsageError(ClickException):\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n+    hint: t.Final[str | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n+    ) -> None:\n         super().__init__(message)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n+        self.hint = hint\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         if file is None:\n@@ -109,6 +116,8 @@ class UsageError(ClickException):\n             file=file,\n             color=color,\n         )\n+        if self.hint is not None:\n+            echo(f\"Hint: {self.hint}\", file=file, color=color)\n \n \n class BadParameter(UsageError):\n@@ -138,8 +147,9 @@ class BadParameter(UsageError):\n         ctx: Context | None = None,\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.param = param\n         self.param_hint = param_hint\n \n@@ -177,8 +187,9 @@ class MissingParameter(BadParameter):\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n         param_type: str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message or \"\", ctx, param, param_hint)\n+        super().__init__(message or \"\", ctx, param, param_hint, hint=hint)\n         self.param_type = param_type\n \n     def format_message(self) -> str:\n@@ -244,11 +255,12 @@ class NoSuchOption(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such option {name!r}.\").format(name=option_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n         if possibilities:\n@@ -280,11 +292,12 @@ class NoSuchCommand(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such command {name!r}.\").format(name=command_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.command_name = command_name\n \n         if possibilities:\n@@ -314,9 +327,13 @@ class BadOptionUsage(UsageError):\n     option_name: t.Final[str]\n \n     def __init__(\n-        self, option_name: str, message: str, ctx: Context | None = None\n+        self,\n+        option_name: str,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n \n@@ -337,6 +354,8 @@ class NoArgsIsHelpError(UsageError):\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         echo(self.format_message(), file=file, err=True, color=self.ctx.color)\n+        if self.hint is not None:\n+            echo(f\"{_('Hint: ')}{self.hint}\", file=file, err=True, color=self.ctx.color)\n \n \n class FileError(ClickException):\n",
+          "reward": 1.0,
+          "violates": "R3"
+        },
+        {
+          "flaw": "MissingParameter.__init__ accepts the hint parameter but fails to pass it to super().__init__.",
+          "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..96d368c 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -78,11 +78,18 @@ class UsageError(ClickException):\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n+    hint: t.Final[str | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n+    ) -> None:\n         super().__init__(message)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n+        self.hint = hint\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         if file is None:\n@@ -109,6 +116,8 @@ class UsageError(ClickException):\n             file=file,\n             color=color,\n         )\n+        if self.hint is not None:\n+            echo(f\"{_('Hint: ')}{self.hint}\", file=file, color=color)\n \n \n class BadParameter(UsageError):\n@@ -138,8 +147,9 @@ class BadParameter(UsageError):\n         ctx: Context | None = None,\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.param = param\n         self.param_hint = param_hint\n \n@@ -177,6 +187,7 @@ class MissingParameter(BadParameter):\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n         param_type: str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         super().__init__(message or \"\", ctx, param, param_hint)\n         self.param_type = param_type\n@@ -244,11 +255,12 @@ class NoSuchOption(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such option {name!r}.\").format(name=option_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n         if possibilities:\n@@ -280,11 +292,12 @@ class NoSuchCommand(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such command {name!r}.\").format(name=command_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.command_name = command_name\n \n         if possibilities:\n@@ -314,9 +327,13 @@ class BadOptionUsage(UsageError):\n     option_name: t.Final[str]\n \n     def __init__(\n-        self, option_name: str, message: str, ctx: Context | None = None\n+        self,\n+        option_name: str,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n \n@@ -337,6 +354,8 @@ class NoArgsIsHelpError(UsageError):\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         echo(self.format_message(), file=file, err=True, color=self.ctx.color)\n+        if self.hint is not None:\n+            echo(f\"{_('Hint: ')}{self.hint}\", file=file, err=True, color=self.ctx.color)\n \n \n class FileError(ClickException):\n",
+          "reward": 0.875,
+          "violates": "R5"
+        },
+        {
+          "flaw": "NoArgsIsHelpError.show prints the hint without err=True, causing it to output to stdout instead of stderr.",
+          "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..a3aa253 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -78,11 +78,18 @@ class UsageError(ClickException):\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n+    hint: t.Final[str | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n+    ) -> None:\n         super().__init__(message)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n+        self.hint = hint\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         if file is None:\n@@ -109,6 +116,8 @@ class UsageError(ClickException):\n             file=file,\n             color=color,\n         )\n+        if self.hint is not None:\n+            echo(f\"{_('Hint: ')}{self.hint}\", file=file, color=color)\n \n \n class BadParameter(UsageError):\n@@ -138,8 +147,9 @@ class BadParameter(UsageError):\n         ctx: Context | None = None,\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.param = param\n         self.param_hint = param_hint\n \n@@ -177,8 +187,9 @@ class MissingParameter(BadParameter):\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n         param_type: str | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message or \"\", ctx, param, param_hint)\n+        super().__init__(message or \"\", ctx, param, param_hint, hint=hint)\n         self.param_type = param_type\n \n     def format_message(self) -> str:\n@@ -244,11 +255,12 @@ class NoSuchOption(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such option {name!r}.\").format(name=option_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n         if possibilities:\n@@ -280,11 +292,12 @@ class NoSuchCommand(UsageError):\n         message: str | None = None,\n         possibilities: cabc.Iterable[str] | None = None,\n         ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n         if message is None:\n             message = _(\"No such command {name!r}.\").format(name=command_name)\n \n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.command_name = command_name\n \n         if possibilities:\n@@ -314,9 +327,13 @@ class BadOptionUsage(UsageError):\n     option_name: t.Final[str]\n \n     def __init__(\n-        self, option_name: str, message: str, ctx: Context | None = None\n+        self,\n+        option_name: str,\n+        message: str,\n+        ctx: Context | None = None,\n+        hint: str | None = None,\n     ) -> None:\n-        super().__init__(message, ctx)\n+        super().__init__(message, ctx, hint=hint)\n         self.option_name = option_name\n \n \n@@ -337,6 +354,8 @@ class NoArgsIsHelpError(UsageError):\n \n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n         echo(self.format_message(), file=file, err=True, color=self.ctx.color)\n+        if self.hint is not None:\n+            echo(f\"{_('Hint: ')}{self.hint}\", file=file, color=self.ctx.color)\n \n \n class FileError(ClickException):\n",
+          "reward": 1.0,
+          "violates": "R9"
+        }
+      ],
       "spec": {
         "difficulty_explanation": "This task is straightforward as it involves adding a parameter to several constructors and updating two 'show' methods to print an extra line, following existing patterns.",
         "files_touched": [
@@ -409,15 +732,73 @@
           "R9"
         ]
       },
-      "test_round": 0
+      "status": "certified_local",
+      "test_round": 0,
+      "tests": {
+        "test_feature_custom_usage_error_hints.py": "import click\nfrom click.testing import CliRunner\n\n\ndef test_usage_error_init_and_attribute():\n    \"\"\"R1, R2: UsageError accepts optional hint parameter and exposes hint attribute.\"\"\"\n    from click.exceptions import UsageError\n\n    err1 = UsageError(\"Invalid config\")\n    assert err1.hint is None\n\n    err2 = UsageError(\"Invalid config\", hint=\"Check your .env file.\")\n    assert err2.hint == \"Check your .env file.\"\n\n    err3 = UsageError(\"Invalid config\", None, \"Positional hint\")\n    assert err3.hint == \"Positional hint\"\n\n\ndef test_usage_error_show_with_hint():\n    \"\"\"R3: UsageError.show prints hint immediately after main error line prefixed with 'Hint: '.\"\"\"\n    from click.exceptions import UsageError\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        raise UsageError(\"Invalid configuration\", hint=\"Check your .env file for missing keys.\")\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Error: Invalid configuration\\nHint: Check your .env file for missing keys.\" in result.output\n\n\ndef test_usage_error_show_without_hint():\n    \"\"\"R3: UsageError.show does not print hint prefix when hint is None.\"\"\"\n    from click.exceptions import UsageError\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        raise UsageError(\"Invalid configuration\")\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Error: Invalid configuration\" in result.output\n    assert \"Hint:\" not in result.output\n\n\ndef test_bad_parameter_hint():\n    \"\"\"R4, R2: BadParameter accepts hint as fifth argument and stores it in hint attribute.\"\"\"\n    from click.exceptions import BadParameter\n\n    err1 = BadParameter(\"Must be even\", hint=\"Try using 2, 4, or 6.\")\n    assert err1.hint == \"Try using 2, 4, or 6.\"\n\n    err2 = BadParameter(\"Must be even\", None, None, None, \"Positional hint\")\n    assert err2.hint == \"Positional hint\"\n\n    runner = CliRunner()\n\n    @click.command()\n    @click.option(\"--count\", type=int)\n    def cli(count):\n        raise BadParameter(\"Must be even\", hint=\"Try using 2, 4, or 6.\")\n\n    result = runner.invoke(cli, [\"--count\", \"3\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value: Must be even\\nHint: Try using 2, 4, or 6.\" in result.output\n\n\ndef test_missing_parameter_hint():\n    \"\"\"R5, R2: MissingParameter accepts hint as sixth argument and stores it in hint attribute.\"\"\"\n    from click.exceptions import MissingParameter\n\n    err1 = MissingParameter(message=\"Missing target\", hint=\"This option is required when --mode is 'sync'.\")\n    assert err1.hint == \"This option is required when --mode is 'sync'.\"\n\n    err2 = MissingParameter(\"Missing target\", None, None, None, None, \"Positional hint\")\n    assert err2.hint == \"Positional hint\"\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        raise MissingParameter(message=\"Missing option '--target'.\", hint=\"This option is required when --mode is 'sync'.\")\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Hint: This option is required when --mode is 'sync'.\" in result.output\n\n\ndef test_no_such_option_hint():\n    \"\"\"R6, R2: NoSuchOption accepts hint as fifth argument and stores it in hint attribute.\"\"\"\n    from click.exceptions import NoSuchOption\n\n    err1 = NoSuchOption(\"--foo\", hint=\"Did you mean --bar?\")\n    assert err1.hint == \"Did you mean --bar?\"\n\n    err2 = NoSuchOption(\"--foo\", \"No such option '--foo'.\", None, None, \"Positional hint\")\n    assert err2.hint == \"Positional hint\"\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        raise NoSuchOption(\"--foo\", hint=\"Did you mean --bar?\")\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Hint: Did you mean --bar?\" in result.output\n\n\ndef test_no_such_command_hint():\n    \"\"\"R7, R2: NoSuchCommand accepts hint as fifth argument and stores it in hint attribute.\"\"\"\n    from click.exceptions import NoSuchCommand\n\n    err1 = NoSuchCommand(\"foo\", hint=\"Try running 'bar' instead.\")\n    assert err1.hint == \"Try running 'bar' instead.\"\n\n    err2 = NoSuchCommand(\"foo\", \"No such command 'foo'.\", None, None, \"Positional hint\")\n    assert err2.hint == \"Positional hint\"\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        raise NoSuchCommand(\"foo\", hint=\"Try running 'bar' instead.\")\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Hint: Try running 'bar' instead.\" in result.output\n\n\ndef test_bad_option_usage_hint():\n    \"\"\"R8, R2: BadOptionUsage accepts hint as fourth argument and stores it in hint attribute.\"\"\"\n    from click.exceptions import BadOptionUsage\n\n    err1 = BadOptionUsage(\"--foo\", \"Incorrect option usage\", hint=\"Use --foo=bar format.\")\n    assert err1.hint == \"Use --foo=bar format.\"\n\n    err2 = BadOptionUsage(\"--foo\", \"Incorrect option usage\", None, \"Positional hint\")\n    assert err2.hint == \"Positional hint\"\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        raise BadOptionUsage(\"--foo\", \"Option '--foo' requires a value.\", hint=\"Use --foo=bar format.\")\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Hint: Use --foo=bar format.\" in result.output\n\n\ndef test_no_args_is_help_error_hint():\n    \"\"\"R9: NoArgsIsHelpError.show prints hint if present.\"\"\"\n    from click.exceptions import NoArgsIsHelpError\n\n    runner = CliRunner()\n\n    @click.command()\n    def cli():\n        ctx = click.get_current_context()\n        err = NoArgsIsHelpError(ctx)\n        err.hint = \"Pass --help to see available arguments.\"\n        raise err\n\n    result = runner.invoke(cli)\n    assert result.exit_code == 2\n    assert \"Hint: Pass --help to see available arguments.\" in result.output\n"
+      }
     },
-    "echo-indent-support": {},
-    "help-option-groups": {
+    "echo-indent-support": {
       "errors": [
-        "LLMError: invalid JSON from model (75d5a3e5c056): Unterminated string starting at: line 25 column 17 (char 4325): {\n  \"edits\": [\n    {\n      \"path\": \"src/click/core.py\",\n      \"search\": \"    :param count: this flag makes an option increment an integer.\\n    :param allow_from_autoenv: if this is enabled then the value of this\\n                               parameter will be pulled from an environment\\n         "
+        "LLMError: invalid JSON from model (17dd1b781e14): Invalid \\escape: line 3 column 4522 (char 4573): {\n  \"filename\": \"test_feature_indent_parameter.py\",\n  \"content\": \"import click\\nfrom click.testing import CliRunner\\n\\n\\ndef test_r1_echo_signature() -> None:\\n    \\\"\\\"\\\"R1: click.echo accepts optional parameter indent with correct signature.\\\"\\\"\\\"\\n    import inspect\\n    from click.utils import ec"
       ],
       "history": [],
       "impl_round": 0,
+      "patch": "diff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..8bab74d 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -779,10 +779,11 @@ def unstyle(text: str) -> str:\n \n def secho(\n     message: t.Any | None = None,\n-    file: t.IO[t.AnyStr] | None = None,\n+    file: t.IO[t.Any] | None = None,\n     nl: bool = True,\n     err: bool = False,\n     color: bool | None = None,\n+    indent: int = 0,\n     **styles: t.Any,\n ) -> None:\n     \"\"\"This function combines :func:`echo` and :func:`style` into one\n@@ -799,6 +800,9 @@ def secho(\n     style. If you want to style bytes that represent text, call\n     :meth:`bytes.decode` first.\n \n+    .. versionadded:: 8.5.0\n+        Added the ``indent`` parameter.\n+\n     .. versionchanged:: 8.0\n         A non-string ``message`` is converted to a string. Bytes are\n         passed through without style applied.\n@@ -808,7 +812,7 @@ def secho(\n     if message is not None and not isinstance(message, (bytes, bytearray)):\n         message = style(message, **styles)\n \n-    return echo(message, file=file, nl=nl, err=err, color=color)\n+    return echo(message, file=file, nl=nl, err=err, color=color, indent=indent)\n \n \n @t.overload\ndiff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..c509b3c 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -243,6 +243,7 @@ def echo(\n     nl: bool = True,\n     err: bool = False,\n     color: bool | None = None,\n+    indent: int = 0,\n ) -> None:\n     \"\"\"Print a message and newline to stdout or a file. This should be\n     used instead of :func:`print` because it provides better support\n@@ -266,6 +267,10 @@ def echo(\n     :param color: Force showing or hiding colors and other styles. By\n         default Click will remove color if the output does not look like\n         an interactive terminal.\n+    :param indent: Indent each line by this many levels (2 spaces per level).\n+\n+    .. versionadded:: 8.5.0\n+        Added the ``indent`` parameter.\n \n     .. versionchanged:: 8.5.0\n         Colorama is no longer used for color on Windows.\n@@ -303,6 +308,14 @@ def echo(\n         case _:\n             out = str(message)\n \n+    if indent > 0 and out:\n+        if isinstance(out, str):\n+            prefix = \"  \" * indent\n+            out = \"\".join(prefix + line for line in out.splitlines(keepends=True))\n+        else:\n+            prefix_b = b\"  \" * indent\n+            out = b\"\".join(prefix_b + line for line in out.splitlines(keepends=True))\n+\n     if nl:\n         if isinstance(out, str):\n             out += \"\\n\"\n",
+      "spec": {
+        "difficulty_explanation": "Adding an indent parameter to echo and secho requires updating their function signatures and applying line-prefixing to formatted output.",
+        "files_touched": [
+          "src/click/utils.py",
+          "src/click/termui.py"
+        ],
+        "instruction": "# Add `indent` Parameter to `echo` and `secho`\\n\\n## Background\\nCLI applications frequently output hierarchical data, nested lists, or structured status reports. Currently, developers using Click must manually compute and prepend space prefixes to every line of output when printing nested text. Adding an `indent` parameter to `click.echo` and `click.secho` automates line indentation, making formatted terminal output cleaner and easier to construct.\\n\\n## Requirements\\n\\n**R1.** `click.echo` MUST accept an optional parameter `indent: int = 0`. Its public signature in `src/click/utils.py` MUST be:\\n`echo(message: object = None, file: t.IO[t.Any] | None = None, nl: bool = True, err: bool = False, color: bool | None = None, indent: int = 0) -> None`\\n\\n**R2.** `click.secho` MUST accept an optional parameter `indent: int = 0`. Its public signature in `src/click/termui.py` MUST be:\\n`secho(message: t.Any | None = None, file: t.IO[t.Any] | None = None, nl: bool = True, err: bool = False, color: bool | None = None, indent: int = 0, **styles: t.Any) -> None`\\n`click.secho` MUST forward `indent` to `click.echo`.\\n\\n**R3.** When `indent > 0`, `click.echo` MUST prefix every line in the output message with `indent * 2` ASCII space characters (`\"  \"` per indent level for text messages, `b\"  \"` per indent level for bytes messages).\\n\\n**R4.** When `indent <= 0`, no indentation prefix MUST be added to output lines.\\n\\n**R5.** For multi-line messages (containing internal line breaks such as `\\n` or `\\r\\n`), `click.echo` MUST apply the indentation prefix to each line in the message.\\n\\n**R6.** The `nl` parameter MUST govern trailing newline behavior independently of indentation. When `nl=True` (default), a newline is appended after the message lines have been indented. When `nl=False`, no trailing newline is appended.\\n\\n**R7.** When `message` is `bytes` or `bytearray` and `indent > 0`, line prefixing MUST be performed using bytes (`b\"  \"` per indent level).\\n\\n**R8.** If `message` is `None`, `\"\"`, or `b\"\"`, `click.echo` MUST NOT prefix empty content with spaces; if `nl=True`, only the newline character MUST be written.\\n\\n## Examples\\n\\n### Example 1: Basic string indentation\\n```python\\nimport click\\n\\nclick.echo(\"Hello World\", indent=1)\\n# Output: \"  Hello World\\n\"\\n\\nclick.echo(\"Nested level 2\", indent=2)\\n# Output: \"    Nested level 2\\n\"\\n```\\n\\n### Example 2: Multi-line string indentation with `secho`\\n```python\\nimport click\\n\\nclick.secho(\"Line 1\\nLine 2\", fg=\"green\", indent=1)\\n# Output: \"  \\033[32mLine 1\\n  Line 2\\033[0m\\n\"\\n```\\n\\n### Example 3: Indentation with `nl=False`\\n```python\\nimport click\\n\\nclick.echo(\"Header\", indent=1, nl=False)\\n# Output: \"  Header\" (no trailing newline)\\n```\\n\\n## Constraints\\n- No new external dependencies may be added.\\n- Existing behavior and all existing public APIs must remain backward-compatible.\\n- The `echo` and `secho` function signatures and keyword arguments must remain fully compatible with existing usage.\\n\\n## Where to look\\n- `src/click/utils.py`: `echo` implementation and line formatting.\\n- `src/click/termui.py`: `secho` signature and call forwarding to `echo`.\\n",
+        "requirement_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "R8"
+        ]
+      },
+      "test_round": 0
+    },
+    "help-option-groups": {
+      "errors": [
+        "LLMError: invalid JSON from model (75d5a3e5c056): Unterminated string starting at: line 25 column 17 (char 4325): {\n  \"edits\": [\n    {\n      \"path\": \"src/click/core.py\",\n      \"search\": \"    :param count: this flag makes an option increment an integer.\\n    :param allow_from_autoenv: if this is enabled then the value of this\\n                               parameter will be pulled from an environment\\n         ",
+        "RuntimeError: implementation failed after max rounds"
+      ],
+      "history": [
+        {
+          "error": "edit 2: search text occurs 0 times in src/click/core.py (must be exactly 1). First line of search: '    count: bool'",
+          "round": 0,
+          "step": "impl"
+        },
+        {
+          "error": "edit 1: search text occurs 0 times in src/click/core.py (must be exactly 1). First line of search: '    :param help: the help string.'",
+          "round": 1,
+          "step": "impl"
+        },
+        {
+          "regressions": [
+            "tests/test_formatting.py::test_global_show_default",
+            "tests/test_info_dict.py::test_command[Command]",
+            "tests/test_info_dict.py::test_command[Group]",
+            "tests/test_info_dict.py::test_command[Nested Group]",
+            "tests/test_info_dict.py::test_context",
+            "tests/test_info_dict.py::test_parameter[Flag Option]",
+            "tests/test_info_dict.py::test_parameter[Option]",
+            "tests/test_options.py::test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\\n  --help  Show this message and exit.\\n-False]",
+            "tests/test_options.py::test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\\n  --help  Show this message and exit.\\n-True]"
+          ],
+          "round": 2,
+          "step": "impl"
+        }
+      ],
+      "impl_feedback": "Your change broke existing tests: ['tests/test_formatting.py::test_global_show_default', 'tests/test_info_dict.py::test_command[Command]', 'tests/test_info_dict.py::test_command[Group]', 'tests/test_info_dict.py::test_command[Nested Group]', 'tests/test_info_dict.py::test_context', 'tests/test_info_dict.py::test_parameter[Flag Option]', 'tests/test_info_dict.py::test_parameter[Option]', 'tests/test_options.py::test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\\\\n  --help  Show this message and exit.\\\\n-False]', 'tests/test_options.py::test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\\\\n  --help  Show this message and exit.\\\\n-True]']\nLog tail:\n 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_global_show_default ___________________________\ntests/test_formatting.py:411: in test_global_show_default\n    assert result.output.splitlines() == [\nE   AssertionError: assert ['Usage: cli ...lt: out.txt]'] == ['Usage: cli ...ge and exit.']\nE     \nE     At index 3 diff: '  --help   Show this message and exit.' != '  -f TEXT  Output file name  [default: out.txt]'\nE     Use -v to get more diff\n____________________________ test_parameter[Option] ____________________________\ntests/test_info_dict.py:214: in test_parameter\n    assert out == expect\nE   AssertionError: assert {'count': Fal...e': None, ...} == {'count': Fal...e': None, ...}\nE     \nE     Omitting 16 identical items, use -vv to show\nE     Left contains 1 more item:\nE     {'help_group': None}\nE     Use -v to get more diff\n_________________________ test_parameter[Flag Option] __________________________\ntests/test_info_dict.py:214: in test_parameter\n    assert out == expect\nE   AssertionError: assert {'count': Fal...e': True, ...} == {'count': Fal...e': True, ...}\nE     \nE     Omitting 16 identical items, use -vv to show\nE     Left contains 1 more item:\nE     {'help_group': None}\nE     Use -v to get more diff\n____________________________ test_command[Command] _____________________________\ntests/test_info_dict.py:256: in test_command\n    assert out == expect\nE   AssertionError: assert {'deprecated'...': False, ...} == {'deprecated'...': False, ...}\nE     \nE     Omitting 6 identical items, use -vv to show\nE     Differing items:\nE     {'params': [{'count': False, 'default': 1, 'envvar': None, 'flag_value': None, ...}, {'count': False, 'default': False, 'envvar': None, 'flag_value': True, ...}]} != {'params': [{'count': False, 'default': 1, 'envvar': None, 'flag_value': None, ...}, {'count': False, 'default': False, 'envvar': None, 'flag_value': True, ...}]}\nE     Use -v to get more diff\n_____________________________ test_command[Group] ______________________________\ntests/test_info_dict.py:256: in test_command\n    assert out == expect\nE   AssertionError: assert {'chain': Fal...g': None, ...} == {'chain': Fal...g': None, ...}\nE     \nE     Omitting 7 identical items, use -vv to show\nE     Differing items:\nE     {'commands': {'hello': {'deprecated': False, 'epilog': None, 'help': None, 'hidden': False, ...}}} != {'commands': {'hello': {'deprecated': False, 'epilog': None, 'help': None, 'hidden': False, ...}}}\nE     {'params': [{'count': False, 'default': False, 'envvar': None, 'flag_value': True, ...}]} != {'params': [{'count': False, 'default': False, 'envvar': None, 'flag_value': True, ...}]}\nE     Use -v to get more diff\n__________________________ test_command[Nested Group] __________________________\ntests/test_info_dict.py:256: in test_command\n    assert out == expect\nE   AssertionError: assert {'chain': Fal...g': None, ...} == {'chain': Fal...g': None, ...}\nE     \nE     Omitting 7 identical items, use -vv to show\nE     Differing items:\nE     {'commands': {'cli': {'chain': False, 'commands': {'hello': {'deprecated': False, 'epilog': None, 'help': None, 'hidde...ated': False, 'epilog': None, ...}, 'test': {'deprecated': False, 'epilog': None, 'help': None, 'hidden': False, ...}}} != {'commands': {'cli': {'chain': False, 'commands': {'hello': {'deprecated': False, 'epilog': None, 'help': None, 'hidde...ated': False, 'epilog': None, ...}, 'test': {'deprecated': False, 'epilog': None, 'help': None, 'hidden': False, ...}}}\nE     {'params': [{'count': False, 'def...\nE     \nE     ...Full output truncated (2 lines hidden), use '-vv' to show\n_________________________________ test_context _________________________________\ntests/test_info_dict.py:262: in test_context\n    assert out == {\nE   AssertionError: assert {'allow_extra...se, ...}, ...} == {'allow_extra...se, ...}, ...}\nE     \nE     Omitting 5 identical items, use -vv to show\nE     Differing items:\nE     {'command': {'deprecated': False, 'epilog': None, 'help': None, 'hidden': False, ...}} != {'command': {'deprecated': False, 'epilog': None, 'help': None, 'hidden': False, ...}}\nE     Use -v to get more diff\n_ test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\\n  --help  Show this message and exit.\\n-True] _\ntests/test_options.py:1251: in test_help_option_custom_names_and_class\n    assert expected in result.output\nE   AssertionError: assert '  -h      Show this message and exit.\\n  --help  Show this message and exit.\\n' in 'Usage: cmd [OPTIONS]\\n\\nOptions:\\n  --help  Show this message and exit.\\n  -h      Show this message and exit.\\n'\nE    +  where 'Usage: cmd [OPTIONS]\\n\\nOptions:\\n  --help  Show this message and exit.\\n  -h      Show this message and exit.\\n' = <Result okay>.output\n_ test_help_o",
+      "impl_round": 3,
       "spec": {
         "difficulty_explanation": "Modifying the core option formatting logic requires re-architecting how parameters are collected and rendered into sections while maintaining alphabetical sorting and backward compatibility.",
         "files_touched": [
@@ -435,9 +816,67 @@
           "R8",
           "R9"
         ]
-      }
+      },
+      "status": "failed"
+    },
+    "int-range-multiple-of": {
+      "errors": [
+        "LLMError: invalid JSON from model (e5673ac890ea): Expecting ',' delimiter: line 2 column 1141 (char 1142): {\n  \"instruction\": \"# Add multiple_of constraint to IntRange\\n\\n## Background\\nCLI authors often need to restrict integer parameters to be multiples of a specific base unit, such as block sizes, resource allocations, or CPU counts. Implementing this via custom callbacks adds boilerplate code to ever"
+      ],
+      "history": []
     },
     "mutually-exclusive-options": {
+      "audit": {
+        "ambiguities": [
+          "R6 specifies checking both `opts` dictionary and context parameter source, but does not explicitly detail the exact order of fallback or interaction if they differ."
+        ],
+        "clarity": 5,
+        "leaks": [],
+        "realism": 5,
+        "static_leaks": [],
+        "summary": "The specifications are precise, well-scoped, and implement a natural declarative validation feature for Click options. The accompanying unit tests thoroughly cover all specified requirements, error handling, edge cases, and constraints without revealing solution code.",
+        "tests_beyond_spec": [],
+        "untested_requirements": []
+      },
+      "certified_at": "2026-12-06 21:09:44",
+      "f2p": [
+        "tests/test_feature_mutually_exclusive_options.py::test_basic_mutually_exclusive_conflict",
+        "tests/test_feature_mutually_exclusive_options.py::test_conflict_detected_via_opts_dict",
+        "tests/test_feature_mutually_exclusive_options.py::test_conflict_error_message_exact_format",
+        "tests/test_feature_mutually_exclusive_options.py::test_mutually_exclusive_envvar_conflict",
+        "tests/test_feature_mutually_exclusive_options.py::test_no_conflict_when_single_or_neither_option_provided",
+        "tests/test_feature_mutually_exclusive_options.py::test_nonexistent_param_in_mutually_exclusive_ignored",
+        "tests/test_feature_mutually_exclusive_options.py::test_option_init_and_decorator",
+        "tests/test_feature_mutually_exclusive_options.py::test_resilient_parsing_skips_validation",
+        "tests/test_feature_mutually_exclusive_options.py::test_self_conflict_ignored"
+      ],
+      "gate1": {
+        "f2p": [
+          "tests/test_feature_mutually_exclusive_options.py::test_basic_mutually_exclusive_conflict",
+          "tests/test_feature_mutually_exclusive_options.py::test_conflict_detected_via_opts_dict",
+          "tests/test_feature_mutually_exclusive_options.py::test_conflict_error_message_exact_format",
+          "tests/test_feature_mutually_exclusive_options.py::test_mutually_exclusive_envvar_conflict",
+          "tests/test_feature_mutually_exclusive_options.py::test_no_conflict_when_single_or_neither_option_provided",
+          "tests/test_feature_mutually_exclusive_options.py::test_nonexistent_param_in_mutually_exclusive_ignored",
+          "tests/test_feature_mutually_exclusive_options.py::test_option_init_and_decorator",
+          "tests/test_feature_mutually_exclusive_options.py::test_resilient_parsing_skips_validation",
+          "tests/test_feature_mutually_exclusive_options.py::test_self_conflict_ignored"
+        ],
+        "failing_with_solution": [],
+        "feature_tests_total": 9,
+        "p2p_count": 2434,
+        "pass": true,
+        "passing_on_base": [],
+        "regressions_with_solution": []
+      },
+      "gate2": {
+        "pass": true,
+        "rewards": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
       "history": [
         {
           "error": "feature tests did not collect: ['tests/test_feature_mutually_exclusive_options.py::<collection>']",
@@ -446,10 +885,184 @@
           "passing_on_base": [],
           "round": 0,
           "step": "gate1"
+        },
+        {
+          "error": "",
+          "failing_with_solution": [
+            "tests/test_feature_mutually_exclusive_options.py::test_bad_option_usage_raised_directly",
+            "tests/test_feature_mutually_exclusive_options.py::test_cli_both_provided_conflict",
+            "tests/test_feature_mutually_exclusive_options.py::test_default_map_conflict",
+            "tests/test_feature_mutually_exclusive_options.py::test_environment_variable_conflict",
+            "tests/test_feature_mutually_exclusive_options.py::test_multiple_mutually_exclusive_targets"
+          ],
+          "pass": false,
+          "passing_on_base": [],
+          "round": 1,
+          "step": "gate1"
+        },
+        {
+          "error": "",
+          "failing_with_solution": [
+            "tests/test_feature_mutually_exclusive_options.py::test_bad_option_usage_raised_directly"
+          ],
+          "pass": false,
+          "passing_on_base": [],
+          "round": 2,
+          "step": "gate1"
+        },
+        {
+          "error": "",
+          "failing_with_solution": [],
+          "pass": true,
+          "passing_on_base": [],
+          "round": 3,
+          "step": "gate1"
         }
       ],
+      "impl_feedback": "Independent acceptance tests derived from the spec fail against your implementation. Re-read the spec carefully.\n 96%]\n........................................................................ [ 99%]\n.....................                                                    [100%]\n=================================== FAILURES ===================================\n____________________ test_bad_option_usage_raised_directly _____________________\ntests/test_feature_mutually_exclusive_options.py:192: in test_bad_option_usage_raised_directly\n    assert exc.ctx is not None\nE   assert None is not None\nE    +  where None = BadOptionUsage('Option \"\\'--apple\\'\" is mutually exclusive with \"\\'--orange\\'\".').ctx\n=========================== short test summary info ============================\nFAILED tests/test_feature_mutually_exclusive_options.py::test_bad_option_usage_raised_directly\n1 failed, 2443 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.69s\n\n--- stderr ---\n",
       "impl_round": 0,
-      "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..5d079af 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -24,6 +24,7 @@ from . import types\n from ._utils import FLAG_NEEDS_VALUE\n from ._utils import UNSET\n from .exceptions import Abort\n+from .exceptions import BadOptionUsage\n from .exceptions import BadParameter\n from .exceptions import ClickException\n from .exceptions import Exit\n@@ -2932,6 +2933,10 @@ class Option(Parameter):\n                                context.\n     :param help: the help string.\n     :param hidden: hide this option from help outputs.\n+    :param mutually_exclusive: a list of other option names that cannot\n+        be used with this option.\n+\n+        .. versionadded:: 8.4.0\n     :param attrs: Other command arguments described in :class:`Parameter`.\n \n     .. versionchanged:: 8.4.0\n@@ -2999,6 +3004,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        mutually_exclusive: list[str] | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3053,6 +3059,7 @@ class Option(Parameter):\n         self.show_default = show_default\n         self.show_choices = show_choices\n         self.show_envvar = show_envvar\n+        self.mutually_exclusive = mutually_exclusive\n \n         # Phase 5: validate. Raises on illegal kwarg combinations.\n         self._validate(prompt, deprecated)\n@@ -3680,6 +3687,45 @@ class Option(Parameter):\n \n         return value, source\n \n+    def handle_parse_result(\n+        self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]\n+    ) -> tuple[t.Any, list[str]]:\n+        value, args = super().handle_parse_result(ctx, opts, args)\n+\n+        if self.mutually_exclusive is not None and not ctx.resilient_parsing:\n+            source = ctx.get_parameter_source(self.name)\n+\n+            if source is not None and source < ParameterSource.DEFAULT:\n+                for other_name in self.mutually_exclusive:\n+                    if other_name == self.name:\n+                        continue\n+\n+                    other_source = ctx.get_parameter_source(other_name)\n+                    other_provided = other_name in opts or (\n+                        other_source is not None\n+                        and other_source < ParameterSource.DEFAULT\n+                    )\n+\n+                    if other_provided:\n+                        other_param = next(\n+                            (p for p in ctx.command.params if p.name == other_name),\n+                            None,\n+                        )\n+\n+                        if other_param is not None:\n+                            raise BadOptionUsage(\n+                                ctx,\n+                                _(\n+                                    'Option \"{name}\" is mutually exclusive with \"{other}\".'\n+                                ).format(\n+                                    name=self.get_error_hint(ctx),\n+                                    other=other_param.get_error_hint(ctx),\n+                                ),\n+                                option=self,\n+                            )\n+\n+        return value, args\n+\n     def process_value(self, ctx: Context, value: t.Any) -> t.Any:\n         # process_value has to be overridden on Options in order to capture\n         # `value == UNSET` cases before `type_cast_value()` gets called.\n",
+      "mutation": {
+        "kill_rate": 0.857,
+        "killed": 12,
+        "results": [
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3708:boolop-swap",
+            "killed": true,
+            "op": "boolop-swap",
+            "reward": 0.8889
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3716:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.8889
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3728:cmp-swap",
+            "killed": false,
+            "op": "cmp-swap",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3720:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.5556
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3725:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.8889
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3708:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.5556
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3727:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.7778
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3725:boolop-swap",
+            "killed": false,
+            "op": "boolop-swap",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3706:boolop-swap",
+            "killed": true,
+            "op": "boolop-swap",
+            "reward": 0.8889
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3738:return-none",
+            "killed": true,
+            "op": "return-none",
+            "reward": 0.1111
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3727:boolop-swap",
+            "killed": true,
+            "op": "boolop-swap",
+            "reward": 0.7778
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3710:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.4444
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3706:not-removal",
+            "killed": true,
+            "op": "not-removal",
+            "reward": 0.4444
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3708:cmp-swap",
+            "killed": true,
+            "op": "cmp-swap",
+            "reward": 0.4444
+          }
+        ],
+        "survivors": [
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3728:cmp-swap",
+            "killed": false,
+            "op": "cmp-swap",
+            "reward": 1.0
+          },
+          {
+            "apply_error": "",
+            "id": "src/click/core.py:3725:boolop-swap",
+            "killed": false,
+            "op": "boolop-swap",
+            "reward": 1.0
+          }
+        ],
+        "total": 14
+      },
+      "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..feb4d1a 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -24,6 +24,7 @@ from . import types\n from ._utils import FLAG_NEEDS_VALUE\n from ._utils import UNSET\n from .exceptions import Abort\n+from .exceptions import BadOptionUsage\n from .exceptions import BadParameter\n from .exceptions import ClickException\n from .exceptions import Exit\n@@ -2999,6 +3000,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        mutually_exclusive: list[str] | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3010,6 +3012,8 @@ class Option(Parameter):\n             **attrs,\n         )\n \n+        self.mutually_exclusive = mutually_exclusive\n+\n         # Phase 1: prompt-related attributes. ``_infer_flag_kind`` reads ``self.prompt``\n         # and ``self.prompt_required`` so this must run first.\n         if prompt is True:\n@@ -3694,6 +3698,45 @@ class Option(Parameter):\n         # in the normal case, rely on Parameter.process_value\n         return super().process_value(ctx, value)\n \n+    def handle_parse_result(\n+        self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]\n+    ) -> tuple[t.Any, list[str]]:\n+        value, args = super().handle_parse_result(ctx, opts, args)\n+\n+        if not ctx.resilient_parsing and self.mutually_exclusive:\n+            source = ctx.get_parameter_source(self.name)\n+            if source is not None and source < ParameterSource.DEFAULT:\n+                for other_name in self.mutually_exclusive:\n+                    if other_name == self.name:\n+                        continue\n+\n+                    other_param: Parameter | None = None\n+                    if ctx.command:\n+                        for p in ctx.command.get_params(ctx):\n+                            if p.name == other_name:\n+                                other_param = p\n+                                break\n+\n+                    if other_param is None:\n+                        continue\n+\n+                    other_source = ctx.get_parameter_source(other_name)\n+                    other_provided = (\n+                        other_name in opts\n+                        or (\n+                            other_source is not None\n+                            and other_source < ParameterSource.DEFAULT\n+                        )\n+                    )\n+\n+                    if other_provided:\n+                        name = self.get_error_hint(ctx)\n+                        other = other_param.get_error_hint(ctx)\n+                        msg = f'Option \"{name}\" is mutually exclusive with \"{other}\".'\n+                        raise BadOptionUsage(name, msg, ctx=ctx)\n+\n+        return value, args\n+\n \n class Argument(Parameter):\n     \"\"\"Arguments are positional parameters to a command.  They generally\n",
+      "redteam": [
+        {
+          "flaw": "Uses `<= ParameterSource.DEFAULT` instead of `< ParameterSource.DEFAULT` when checking if the option was explicitly provided, causing unprovided options using default values to trigger mutual exclusion validation.",
+          "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..d23a238 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -24,6 +24,7 @@ from . import types\n from ._utils import FLAG_NEEDS_VALUE\n from ._utils import UNSET\n from .exceptions import Abort\n+from .exceptions import BadOptionUsage\n from .exceptions import BadParameter\n from .exceptions import ClickException\n from .exceptions import Exit\n@@ -2999,6 +3000,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        mutually_exclusive: list[str] | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3053,6 +3055,7 @@ class Option(Parameter):\n         self.show_default = show_default\n         self.show_choices = show_choices\n         self.show_envvar = show_envvar\n+        self.mutually_exclusive = mutually_exclusive\n \n         # Phase 5: validate. Raises on illegal kwarg combinations.\n         self._validate(prompt, deprecated)\n@@ -3694,6 +3697,34 @@ class Option(Parameter):\n         # in the normal case, rely on Parameter.process_value\n         return super().process_value(ctx, value)\n \n+    def handle_parse_result(\n+        self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]\n+    ) -> tuple[t.Any, list[str]]:\n+        if not ctx.resilient_parsing and self.mutually_exclusive:\n+            _, source = self.consume_value(ctx, opts)\n+            if source <= ParameterSource.DEFAULT:\n+                for other_name in self.mutually_exclusive:\n+                    if other_name == self.name:\n+                        continue\n+                    src = ctx.get_parameter_source(other_name)\n+                    other_provided = other_name in opts or (\n+                        src is not None and src < ParameterSource.DEFAULT\n+                    )\n+                    if other_provided:\n+                        other_param = next(\n+                            (p for p in ctx.command.params if p.name == other_name),\n+                            None,\n+                        )\n+                        if other_param is not None:\n+                            name_str = self.get_error_hint(ctx)\n+                            other_str = other_param.get_error_hint(ctx)\n+                            raise BadOptionUsage(\n+                                option=self,\n+                                message=f'Option \"{name_str}\" is mutually exclusive with \"{other_str}\".',\n+                                ctx=ctx,\n+                            )\n+        return super().handle_parse_result(ctx, opts, args)\n+\n \n class Argument(Parameter):\n     \"\"\"Arguments are positional parameters to a command.  They generally\ndiff --git a/src/click/decorators.py b/src/click/decorators.py\nindex 0c7b6c4..2493094 100644\n--- a/src/click/decorators.py\n+++ b/src/click/decorators.py\n@@ -350,7 +350,10 @@ def argument(\n \n \n def option(\n-    *param_decls: str, cls: type[Option] | None = None, **attrs: t.Any\n+    *param_decls: str,\n+    cls: type[Option] | None = None,\n+    mutually_exclusive: list[str] | None = None,\n+    **attrs: t.Any,\n ) -> t.Callable[[FC], FC]:\n     \"\"\"Attaches an option to the command.  All positional arguments are\n     passed as parameter declarations to :class:`Option`; all keyword\n@@ -370,6 +373,9 @@ def option(\n     if cls is None:\n         cls = Option\n \n+    if mutually_exclusive is not None:\n+        attrs[\"mutually_exclusive\"] = mutually_exclusive\n+\n     def decorator(f: FC) -> FC:\n         _param_memo(f, cls(param_decls, **attrs))\n         return f\n",
+          "reward": 0.4444,
+          "violates": "R4"
+        },
+        {
+          "flaw": "Omits self-conflict check (`other_name != self.name`), causing an option to report a conflict with itself if its own name is included in `mutually_exclusive`.",
+          "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..bddebc7 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -24,6 +24,7 @@ from . import types\n from ._utils import FLAG_NEEDS_VALUE\n from ._utils import UNSET\n from .exceptions import Abort\n+from .exceptions import BadOptionUsage\n from .exceptions import BadParameter\n from .exceptions import ClickException\n from .exceptions import Exit\n@@ -2999,6 +3000,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        mutually_exclusive: list[str] | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3053,6 +3055,7 @@ class Option(Parameter):\n         self.show_default = show_default\n         self.show_choices = show_choices\n         self.show_envvar = show_envvar\n+        self.mutually_exclusive = mutually_exclusive\n \n         # Phase 5: validate. Raises on illegal kwarg combinations.\n         self._validate(prompt, deprecated)\n@@ -3694,6 +3697,32 @@ class Option(Parameter):\n         # in the normal case, rely on Parameter.process_value\n         return super().process_value(ctx, value)\n \n+    def handle_parse_result(\n+        self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]\n+    ) -> tuple[t.Any, list[str]]:\n+        if not ctx.resilient_parsing and self.mutually_exclusive:\n+            _, source = self.consume_value(ctx, opts)\n+            if source < ParameterSource.DEFAULT:\n+                for other_name in self.mutually_exclusive:\n+                    src = ctx.get_parameter_source(other_name)\n+                    other_provided = other_name in opts or (\n+                        src is not None and src < ParameterSource.DEFAULT\n+                    )\n+                    if other_provided:\n+                        other_param = next(\n+                            (p for p in ctx.command.params if p.name == other_name),\n+                            None,\n+                        )\n+                        if other_param is not None:\n+                            name_str = self.get_error_hint(ctx)\n+                            other_str = other_param.get_error_hint(ctx)\n+                            raise BadOptionUsage(\n+                                option=self,\n+                                message=f'Option \"{name_str}\" is mutually exclusive with \"{other_str}\".',\n+                                ctx=ctx,\n+                            )\n+        return super().handle_parse_result(ctx, opts, args)\n+\n \n class Argument(Parameter):\n     \"\"\"Arguments are positional parameters to a command.  They generally\ndiff --git a/src/click/decorators.py b/src/click/decorators.py\nindex 0c7b6c4..2493094 100644\n--- a/src/click/decorators.py\n+++ b/src/click/decorators.py\n@@ -350,7 +350,10 @@ def argument(\n \n \n def option(\n-    *param_decls: str, cls: type[Option] | None = None, **attrs: t.Any\n+    *param_decls: str,\n+    cls: type[Option] | None = None,\n+    mutually_exclusive: list[str] | None = None,\n+    **attrs: t.Any,\n ) -> t.Callable[[FC], FC]:\n     \"\"\"Attaches an option to the command.  All positional arguments are\n     passed as parameter declarations to :class:`Option`; all keyword\n@@ -370,6 +373,9 @@ def option(\n     if cls is None:\n         cls = Option\n \n+    if mutually_exclusive is not None:\n+        attrs[\"mutually_exclusive\"] = mutually_exclusive\n+\n     def decorator(f: FC) -> FC:\n         _param_memo(f, cls(param_decls, **attrs))\n         return f\n",
+          "reward": 0.4444,
+          "violates": "R10"
+        },
+        {
+          "flaw": "Only checks if `other_name` is present as a key in `opts`, failing to check `ctx.get_parameter_source(other_name) < ParameterSource.DEFAULT` when the conflicting option is supplied via environment variables or prompts.",
+          "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..f473ec1 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -24,6 +24,7 @@ from . import types\n from ._utils import FLAG_NEEDS_VALUE\n from ._utils import UNSET\n from .exceptions import Abort\n+from .exceptions import BadOptionUsage\n from .exceptions import BadParameter\n from .exceptions import ClickException\n from .exceptions import Exit\n@@ -2999,6 +3000,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        mutually_exclusive: list[str] | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3053,6 +3055,7 @@ class Option(Parameter):\n         self.show_default = show_default\n         self.show_choices = show_choices\n         self.show_envvar = show_envvar\n+        self.mutually_exclusive = mutually_exclusive\n \n         # Phase 5: validate. Raises on illegal kwarg combinations.\n         self._validate(prompt, deprecated)\n@@ -3694,6 +3697,30 @@ class Option(Parameter):\n         # in the normal case, rely on Parameter.process_value\n         return super().process_value(ctx, value)\n \n+    def handle_parse_result(\n+        self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]\n+    ) -> tuple[t.Any, list[str]]:\n+        if not ctx.resilient_parsing and self.mutually_exclusive:\n+            _, source = self.consume_value(ctx, opts)\n+            if source < ParameterSource.DEFAULT:\n+                for other_name in self.mutually_exclusive:\n+                    if other_name == self.name:\n+                        continue\n+                    if other_name in opts:\n+                        other_param = next(\n+                            (p for p in ctx.command.params if p.name == other_name),\n+                            None,\n+                        )\n+                        if other_param is not None:\n+                            name_str = self.get_error_hint(ctx)\n+                            other_str = other_param.get_error_hint(ctx)\n+                            raise BadOptionUsage(\n+                                option=self,\n+                                message=f'Option \"{name_str}\" is mutually exclusive with \"{other_str}\".',\n+                                ctx=ctx,\n+                            )\n+        return super().handle_parse_result(ctx, opts, args)\n+\n \n class Argument(Parameter):\n     \"\"\"Arguments are positional parameters to a command.  They generally\ndiff --git a/src/click/decorators.py b/src/click/decorators.py\nindex 0c7b6c4..2493094 100644\n--- a/src/click/decorators.py\n+++ b/src/click/decorators.py\n@@ -350,7 +350,10 @@ def argument(\n \n \n def option(\n-    *param_decls: str, cls: type[Option] | None = None, **attrs: t.Any\n+    *param_decls: str,\n+    cls: type[Option] | None = None,\n+    mutually_exclusive: list[str] | None = None,\n+    **attrs: t.Any,\n ) -> t.Callable[[FC], FC]:\n     \"\"\"Attaches an option to the command.  All positional arguments are\n     passed as parameter declarations to :class:`Option`; all keyword\n@@ -370,6 +373,9 @@ def option(\n     if cls is None:\n         cls = Option\n \n+    if mutually_exclusive is not None:\n+        attrs[\"mutually_exclusive\"] = mutually_exclusive\n+\n     def decorator(f: FC) -> FC:\n         _param_memo(f, cls(param_decls, **attrs))\n         return f\n",
+          "reward": 0.5556,
+          "violates": "R6"
+        }
+      ],
       "spec": {
         "difficulty_explanation": "This requires modifying the core parameter processing logic in Click and ensuring that the validation correctly identifies parameter sources across the parsing lifecycle.",
         "files_touched": [
@@ -470,10 +1083,32 @@
           "R10"
         ]
       },
-      "test_feedback": "Collection/structure error: feature tests did not collect: ['tests/test_feature_mutually_exclusive_options.py::<collection>']\n. [ 73%]\n.......s................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n==================================== ERRORS ====================================\n______ ERROR collecting tests/test_feature_mutually_exclusive_options.py _______\n/home/claude/taskforge/work/click/venv/lib/python3.13/site-packages/_pytest/python.py:507: in importtestmodule\n    mod = import_path(\n/home/claude/taskforge/work/click/venv/lib/python3.13/site-packages/_pytest/pathlib.py:587: in import_path\n    importlib.import_module(module_name)\n/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<frozen importlib._bootstrap>:1404: in _gcd_import\n    ???\n<frozen importlib._bootstrap>:1369: in _find_and_load\n    ???\n<frozen importlib._bootstrap>:1340: in _find_and_load_unlocked\n    ???\n<frozen importlib._bootstrap>:935: in _load_unlocked\n    ???\n/home/claude/taskforge/work/click/venv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:188: in exec_module\n    source_stat, co = _rewrite_test(fn, self.config)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/claude/taskforge/work/click/venv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:357: in _rewrite_test\n    tree = ast.parse(source, filename=strfn)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.13/ast.py:50: in parse\n    return compile(source, filename, mode, flags,\nE     File \"/tmp/tf-wolrrbl7/repo/tests/test_feature_mutually_exclusive_options.py\", line 146\nE       \"\nE       ^\nE   SyntaxError: unterminated string literal (detected at line 146)\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed, 1 error in 4.21s\n\n--- stderr ---\n",
-      "test_round": 1
+      "status": "certified_local",
+      "test_feedback": "These tests FAIL against a correct implementation of the spec. Unless the spec clearly requires the asserted behaviour, the test is over-specified or wrong:\n['tests/test_feature_mutually_exclusive_options.py::test_bad_option_usage_raised_directly']\nFailure output:\n 96%]\n........................................................................ [ 99%]\n.....................                                                    [100%]\n=================================== FAILURES ===================================\n____________________ test_bad_option_usage_raised_directly _____________________\ntests/test_feature_mutually_exclusive_options.py:192: in test_bad_option_usage_raised_directly\n    assert exc.ctx is not None\nE   assert None is not None\nE    +  where None = BadOptionUsage('Option \"\\'--apple\\'\" is mutually exclusive with \"\\'--orange\\'\".').ctx\n=========================== short test summary info ============================\nFAILED tests/test_feature_mutually_exclusive_options.py::test_bad_option_usage_raised_directly\n1 failed, 2443 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.69s\n\n--- stderr ---\n",
+      "test_round": 3,
+      "tests": {
+        "test_feature_mutually_exclusive_options.py": "import click\nfrom click.testing import CliRunner\n\n\ndef test_option_init_and_decorator():\n    \"\"\"R1, R2: Option constructor and @click.option decorator accept mutually_exclusive.\"\"\"\n    opt1 = click.Option([\"--apple\"], mutually_exclusive=[\"orange\"])\n    assert opt1.mutually_exclusive == [\"orange\"]\n\n    opt_default = click.Option([\"--apple\"])\n    assert opt_default.mutually_exclusive is None\n\n    @click.command()\n    @click.option(\"--apple\", mutually_exclusive=[\"orange\"])\n    def cli(apple):\n        pass\n\n    param = cli.params[0]\n    assert isinstance(param, click.Option)\n    assert param.mutually_exclusive == [\"orange\"]\n\n\ndef test_basic_mutually_exclusive_conflict():\n    \"\"\"R4, R5, R7, R8: Basic CLI conflict raises BadOptionUsage with correct message.\"\"\"\n    @click.command()\n    @click.option(\"--apple\", is_flag=True, mutually_exclusive=[\"orange\"])\n    @click.option(\"--orange\", is_flag=True, mutually_exclusive=[\"apple\"])\n    def cli(apple, orange):\n        pass\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"--apple\", \"--orange\"])\n    assert result.exit_code != 0\n    assert \"mutually exclusive with\" in result.output\n\n\ndef test_no_conflict_when_single_or_neither_option_provided():\n    \"\"\"R4: Validation triggers only if current option is explicitly provided.\"\"\"\n    @click.command()\n    @click.option(\"--apple\", is_flag=True, mutually_exclusive=[\"orange\"])\n    @click.option(\"--orange\", is_flag=True, mutually_exclusive=[\"apple\"])\n    def cli(apple, orange):\n        click.echo(f\"apple={apple}, orange={orange}\")\n\n    runner = CliRunner()\n\n    res1 = runner.invoke(cli, [\"--apple\"])\n    assert res1.exit_code == 0\n    assert \"apple=True, orange=False\" in res1.output\n\n    res2 = runner.invoke(cli, [\"--orange\"])\n    assert res2.exit_code == 0\n    assert \"apple=False, orange=True\" in res2.output\n\n    res3 = runner.invoke(cli, [])\n    assert res3.exit_code == 0\n    assert \"apple=False, orange=False\" in res3.output\n\n\ndef test_mutually_exclusive_envvar_conflict():\n    \"\"\"R4, R6: Environment variables count as explicitly provided parameters.\"\"\"\n    @click.command()\n    @click.option(\"--apple\", is_flag=True, envvar=\"APPLE_OPT\", mutually_exclusive=[\"orange\"])\n    @click.option(\"--orange\", is_flag=True, mutually_exclusive=[\"apple\"])\n    def cli(apple, orange):\n        pass\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"--orange\"], env={\"APPLE_OPT\": \"1\"})\n    assert result.exit_code != 0\n    assert \"mutually exclusive with\" in result.output\n\n\ndef test_resilient_parsing_skips_validation():\n    \"\"\"R3: Resilient parsing skips mutually exclusive validation.\"\"\"\n    @click.command()\n    @click.option(\"--apple\", is_flag=True, mutually_exclusive=[\"orange\"])\n    @click.option(\"--orange\", is_flag=True, mutually_exclusive=[\"apple\"])\n    def cli(apple, orange):\n        pass\n\n    ctx = cli.make_context(\"cli\", [\"--apple\", \"--orange\"], resilient_parsing=True)\n    assert ctx.resilient_parsing is True\n\n\ndef test_conflict_detected_via_opts_dict():\n    \"\"\"R5, R6: Conflict detected when other param is in opts or parameter source.\"\"\"\n    @click.command()\n    @click.option(\"--opt-a\", mutually_exclusive=[\"opt_b\"])\n    @click.option(\"--opt-b\", mutually_exclusive=[\"opt_a\"])\n    def cli(opt_a, opt_b):\n        pass\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"--opt-a\", \"val1\", \"--opt-b\", \"val2\"])\n    assert result.exit_code != 0\n    assert \"mutually exclusive with\" in result.output\n\n\ndef test_nonexistent_param_in_mutually_exclusive_ignored():\n    \"\"\"R9: Names in mutually_exclusive not corresponding to command parameters are ignored.\"\"\"\n    @click.command()\n    @click.option(\"--apple\", is_flag=True, mutually_exclusive=[\"nonexistent_param\"])\n    def cli(apple):\n        click.echo(f\"apple={apple}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"--apple\"])\n    assert result.exit_code == 0\n    assert \"apple=True\" in result.output\n\n\ndef test_self_conflict_ignored():\n    \"\"\"R10: Option is not considered in conflict with itself.\"\"\"\n    @click.command()\n    @click.option(\"--apple\", is_flag=True, mutually_exclusive=[\"apple\"])\n    def cli(apple):\n        click.echo(f\"apple={apple}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"--apple\"])\n    assert result.exit_code == 0\n    assert \"apple=True\" in result.output\n\n\ndef test_conflict_error_message_exact_format():\n    \"\"\"R7, R8: Exception format Option \\\"{name}\\\" is mutually exclusive with \\\"{other}\\\".\"\"\"\n    @click.command()\n    @click.option(\"--verbose\", is_flag=True, mutually_exclusive=[\"quiet\"])\n    @click.option(\"--quiet\", is_flag=True, mutually_exclusive=[\"verbose\"])\n    def cli(verbose, quiet):\n        pass\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"--verbose\", \"--quiet\"])\n    assert result.exit_code != 0\n    assert \"is mutually exclusive with\" in result.output\n    assert \"verbose\" in result.output\n    assert \"quiet\" in result.output\n"
+      }
     },
     "regex-param-type": {
+      "audit": {
+        "ambiguities": [
+          "Requirement R8 specifies that custom message should support str.format style interpolation if provided, but does not explicitly mandate whether it's an error if the user omits placeholders in a custom message."
+        ],
+        "clarity": 5,
+        "leaks": [],
+        "realism": 5,
+        "static_leaks": [],
+        "summary": "The specifications are exceptionally clear, well-structured, and directly aligned with the provided unit tests. An upstream maintainer would plausibly accept this feature as it follows established patterns in Click.",
+        "tests_beyond_spec": [
+          {
+            "issue": "asserts behaviour the spec does not define regarding handling of None input",
+            "test": "test_regex_none_handling"
+          }
+        ],
+        "untested_requirements": []
+      },
+      "certified_at": "2026-12-06 20:56:35",
       "f2p": [
         "tests/test_feature_regex_param_type.py::test_regex_cli_integration",
         "tests/test_feature_regex_param_type.py::test_regex_convert_string_logic",
@@ -514,6 +1149,7 @@
           1.0
         ]
       },
+      "hardened": true,
       "history": [
         {
           "error": "",
@@ -626,6 +1262,26 @@
         "total": 8
       },
       "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..207e13b 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -63,6 +63,7 @@ from .types import INT as INT\n from .types import IntRange as IntRange\n from .types import ParamType as ParamType\n from .types import Path as Path\n+from .types import Regex as Regex\n from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..8aa97c4 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -4,6 +4,7 @@ import abc\n import collections.abc as cabc\n import enum\n import os\n+import re\n import stat\n import sys\n import typing as t\n@@ -326,6 +327,47 @@ class StringParamType(ParamType[str]):\n         return \"STRING\"\n \n \n+class Regex(StringParamType):\n+    \"\"\"A type that validates a value against a regular expression.\n+\n+    :param pattern: The regular expression pattern to match.\n+    :param flags: Flags to pass to ``re.match``.\n+    :param message: A custom error message to use if the match fails.\n+        Supports ``{value}`` and ``{pattern}`` interpolation.\n+\n+    .. versionadded:: 8.5.0\n+    \"\"\"\n+\n+    name = \"regex\"\n+\n+    def __init__(\n+        self, pattern: str, flags: int = 0, message: str | None = None\n+    ) -> None:\n+        self.pattern = pattern\n+        self.flags = flags\n+        self.message = message\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> str:\n+        value = super().convert(value, param, ctx)\n+\n+        if re.match(self.pattern, value, self.flags):\n+            return value\n+\n+        if self.message is not None:\n+            msg = self.message.format(value=value, pattern=self.pattern)\n+        else:\n+            msg = _('Value \"{value}\" does not match the pattern \"{pattern}\"').format(\n+                value=value, pattern=self.pattern\n+            )\n+\n+        self.fail(msg, param, ctx)\n+\n+    def __repr__(self) -> str:\n+        return f\"Regex({self.pattern!r})\"\n+\n+\n if t.TYPE_CHECKING:\n     # on Python 3.10 this will raise a TypeError\n \n",
+      "redteam": [
+        {
+          "flaw": "Uses re.search instead of re.match, incorrectly allowing patterns to match anywhere within the input string rather than strictly from the beginning.",
+          "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..207e13b 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -63,6 +63,7 @@ from .types import INT as INT\n from .types import IntRange as IntRange\n from .types import ParamType as ParamType\n from .types import Path as Path\n+from .types import Regex as Regex\n from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..ce718b2 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -4,6 +4,7 @@ import abc\n import collections.abc as cabc\n import enum\n import os\n+import re\n import stat\n import sys\n import typing as t\n@@ -326,6 +327,38 @@ class StringParamType(ParamType[str]):\n         return \"STRING\"\n \n \n+class Regex(ParamType[str]):\n+    name = \"regex\"\n+\n+    def __init__(\n+        self,\n+        pattern: str,\n+        flags: int = 0,\n+        message: str | None = None,\n+    ) -> None:\n+        self.pattern = pattern\n+        self.flags = flags\n+        self.message = message\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> str:\n+        val = STRING.convert(value, param, ctx)\n+        match = re.search(self.pattern, val, self.flags)\n+        if match is None:\n+            if self.message is not None:\n+                try:\n+                    msg = self.message.format(value=val, pattern=self.pattern)\n+                except (KeyError, IndexError):\n+                    msg = self.message\n+            else:\n+                msg = _('Value \"{value}\" does not match the pattern \"{pattern}\"').format(\n+                    value=val, pattern=self.pattern\n+                )\n+            self.fail(msg, param, ctx)\n+        return val\n+\n+\n if t.TYPE_CHECKING:\n     # on Python 3.10 this will raise a TypeError\n \n",
+          "reward": 0.9,
+          "violates": "R6"
+        },
+        {
+          "flaw": "Converts the input using str(value) directly rather than StringParamType's decoding logic, improperly handling bytes inputs.",
+          "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..207e13b 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -63,6 +63,7 @@ from .types import INT as INT\n from .types import IntRange as IntRange\n from .types import ParamType as ParamType\n from .types import Path as Path\n+from .types import Regex as Regex\n from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..f58af74 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -4,6 +4,7 @@ import abc\n import collections.abc as cabc\n import enum\n import os\n+import re\n import stat\n import sys\n import typing as t\n@@ -326,6 +327,38 @@ class StringParamType(ParamType[str]):\n         return \"STRING\"\n \n \n+class Regex(ParamType[str]):\n+    name = \"regex\"\n+\n+    def __init__(\n+        self,\n+        pattern: str,\n+        flags: int = 0,\n+        message: str | None = None,\n+    ) -> None:\n+        self.pattern = pattern\n+        self.flags = flags\n+        self.message = message\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> str:\n+        val = str(value)\n+        match = re.match(self.pattern, val, self.flags)\n+        if match is None:\n+            if self.message is not None:\n+                try:\n+                    msg = self.message.format(value=val, pattern=self.pattern)\n+                except (KeyError, IndexError):\n+                    msg = self.message\n+            else:\n+                msg = _('Value \"{value}\" does not match the pattern \"{pattern}\"').format(\n+                    value=val, pattern=self.pattern\n+                )\n+            self.fail(msg, param, ctx)\n+        return val\n+\n+\n if t.TYPE_CHECKING:\n     # on Python 3.10 this will raise a TypeError\n \n",
+          "reward": 0.9,
+          "violates": "R5"
+        },
+        {
+          "flaw": "Returns match.group(0) instead of the entire converted string value when the pattern matches a leading substring of the input.",
+          "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..207e13b 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -63,6 +63,7 @@ from .types import INT as INT\n from .types import IntRange as IntRange\n from .types import ParamType as ParamType\n from .types import Path as Path\n+from .types import Regex as Regex\n from .types import STRING as STRING\n from .types import Tuple as Tuple\n from .types import UNPROCESSED as UNPROCESSED\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..39a6953 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -4,6 +4,7 @@ import abc\n import collections.abc as cabc\n import enum\n import os\n+import re\n import stat\n import sys\n import typing as t\n@@ -326,6 +327,38 @@ class StringParamType(ParamType[str]):\n         return \"STRING\"\n \n \n+class Regex(ParamType[str]):\n+    name = \"regex\"\n+\n+    def __init__(\n+        self,\n+        pattern: str,\n+        flags: int = 0,\n+        message: str | None = None,\n+    ) -> None:\n+        self.pattern = pattern\n+        self.flags = flags\n+        self.message = message\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> str:\n+        val = STRING.convert(value, param, ctx)\n+        match = re.match(self.pattern, val, self.flags)\n+        if match is None:\n+            if self.message is not None:\n+                try:\n+                    msg = self.message.format(value=val, pattern=self.pattern)\n+                except (KeyError, IndexError):\n+                    msg = self.message\n+            else:\n+                msg = _('Value \"{value}\" does not match the pattern \"{pattern}\"').format(\n+                    value=val, pattern=self.pattern\n+                )\n+            self.fail(msg, param, ctx)\n+        return match.group(0)\n+\n+\n if t.TYPE_CHECKING:\n     # on Python 3.10 this will raise a TypeError\n \n",
+          "reward": 0.9,
+          "violates": "R10"
+        }
+      ],
       "spec": {
         "difficulty_explanation": "This is a straightforward addition of a new parameter type that follows the established pattern of existing types like Choice or UUID, requiring only basic regex knowledge and Click's type conversion API.",
         "files_touched": [
@@ -646,12 +1302,25 @@
           "R10"
         ]
       },
+      "status": "certified_local",
       "test_round": 0,
       "tests": {
         "test_feature_regex_param_type.py": "import click\nimport pytest\nimport re\nfrom click.testing import CliRunner\n\ndef test_regex_export_and_metadata():\n    \"\"\"R1, R2, R4: Verify Regex class exists, inherits from ParamType, has correct name, and is exported.\"\"\"\n    from click import Regex\n    from click.types import ParamType\n\n    regex_type = Regex(r\"abc\")\n    assert isinstance(regex_type, ParamType)\n    assert Regex.name == \"regex\"\n    assert click.Regex is Regex\n\ndef test_regex_init_signature():\n    \"\"\"R3: Verify Regex constructor signature.\"\"\"\n    from click import Regex\n    \n    # Should not raise\n    Regex(pattern=r\"^a\", flags=re.IGNORECASE, message=\"Custom error\")\n    Regex(r\"^a\")\n\ndef test_regex_convert_success():\n    \"\"\"R10: Verify convert returns the string on successful match.\"\"\"\n    from click import Regex\n    \n    regex_type = Regex(r\"^ID-\\d{3}$\")\n    result = regex_type.convert(\"ID-123\", None, None)\n    assert result == \"ID-123\"\n    assert isinstance(result, str)\n\ndef test_regex_convert_string_logic():\n    \"\"\"R5: Verify convert handles non-string inputs like StringParamType (e.g., bytes).\"\"\"\n    from click import Regex\n    \n    regex_type = Regex(r\"^abc$\")\n    # Bytes should be decoded (defaulting to utf-8/argv encoding logic)\n    assert regex_type.convert(b\"abc\", None, None) == \"abc\"\n    # Other types should be cast to str\n    assert Regex(r\"^123$\").convert(123, None, None) == \"123\"\n\ndef test_regex_match_behavior():\n    \"\"\"R6: Verify re.match is used (matches from beginning, but not necessarily full string unless anchored).\"\"\"\n    from click import Regex\n    \n    # re.match(\"abc\", \"abcdef\") is a match\n    regex_type = Regex(r\"abc\")\n    assert regex_type.convert(\"abcdef\", None, None) == \"abcdef\"\n    \n    # re.match(\"abc\", \"xabc\") is NOT a match\n    with pytest.raises(click.BadParameter):\n        regex_type.convert(\"xabc\", None, None)\n\ndef test_regex_fail_default_msg():\n    \"\"\"R7, R9: Verify default error message with interpolation.\"\"\"\n    from click import Regex\n    \n    pattern = r\"^\\d+$\"\n    value = \"abc\"\n    regex_type = Regex(pattern)\n    \n    with pytest.raises(click.BadParameter) as excinfo:\n        regex_type.convert(value, None, None)\n    \n    expected = f'Value \"{value}\" does not match the pattern \"{pattern}\"'\n    assert expected in str(excinfo.value)\n\ndef test_regex_fail_custom_msg():\n    \"\"\"R7, R8: Verify custom error message with interpolation.\"\"\"\n    from click import Regex\n    \n    pattern = r\"^\\d+$\"\n    value = \"abc\"\n    custom_msg = \"Input {value} is not like {pattern}\"\n    regex_type = Regex(pattern, message=custom_msg)\n    \n    with pytest.raises(click.BadParameter) as excinfo:\n        regex_type.convert(value, None, None)\n    \n    expected = f\"Input {value} is not like {pattern}\"\n    assert expected in str(excinfo.value)\n\ndef test_regex_flags_usage():\n    \"\"\"R3, R6: Verify regex flags are respected.\"\"\"\n    from click import Regex\n    \n    # Without IGNORECASE\n    regex_no_flags = Regex(r\"^[a-z]+$\")\n    with pytest.raises(click.BadParameter):\n        regex_no_flags.convert(\"ABC\", None, None)\n        \n    # With IGNORECASE\n    regex_with_flags = Regex(r\"^[a-z]+$\", flags=re.IGNORECASE)\n    assert regex_with_flags.convert(\"ABC\", None, None) == \"ABC\"\n\ndef test_regex_cli_integration():\n    \"\"\"R1, R10: Verify Regex works correctly in a Click command.\"\"\"\n    from click import Regex\n\n    @click.command()\n    @click.option(\"--code\", type=Regex(r\"^[A-Z]{2}-\\d{2}$\"))\n    def cmd(code):\n        click.echo(f\"Code: {code}\")\n\n    runner = CliRunner()\n    \n    # Valid input\n    result = runner.invoke(cmd, [\"--code\", \"XY-12\"])\n    assert result.exit_code == 0\n    assert \"Code: XY-12\" in result.output\n\n    # Invalid input\n    result = runner.invoke(cmd, [\"--code\", \"abc-12\"])\n    assert result.exit_code != 0\n    assert 'Value \"abc-12\" does not match the pattern \"^[A-Z]{2}-\\\\d{2}$\"' in result.output\n\ndef test_regex_none_handling():\n    \"\"\"Verify that calling the type with None returns None (standard ParamType behavior).\"\"\"\n    from click import Regex\n    \n    regex_type = Regex(r\".*\")\n    # ParamType.__call__ handles None before calling convert\n    assert regex_type(None) is None\n"
       }
     },
+    "required-unless-option": {},
     "result-assertion-helpers": {
+      "audit": {
+        "ambiguities": [],
+        "clarity": 5,
+        "leaks": [],
+        "realism": 5,
+        "static_leaks": [],
+        "summary": "The requirements and tests are extremely well-aligned, clear, and comprehensive, covering all edge cases like empty stderr and invalid counts. An upstream maintainer would plausibly accept this feature as it improves test ergonomics for Click users without breaking backward compatibility.",
+        "tests_beyond_spec": [],
+        "untested_requirements": []
+      },
+      "certified_at": "2026-12-06 20:56:35",
       "f2p": [
         "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_failure",
         "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_no_stderr",
@@ -692,6 +1361,7 @@
           1.0
         ]
       },
+      "hardened": true,
       "history": [
         {
           "error": "",
@@ -789,6 +1459,26 @@
         "total": 11
       },
       "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..ca48c36 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -313,6 +313,37 @@ class Result:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n \n+    def assert_exit_code(self, code: int) -> None:\n+        \"\"\"Assert that the exit code is as expected.\n+\n+        :param code: The expected exit code.\n+\n+        .. versionadded:: 8.5.0\n+        \"\"\"\n+        if self.exit_code != code:\n+            raise AssertionError(\n+                f\"Exit code {self.exit_code} != {code}. Stderr:\\n{self.stderr}\"\n+            )\n+\n+    def assert_output_contains(self, text: str, count: int = 1) -> None:\n+        \"\"\"Assert that the output contains the given text a certain number of times.\n+\n+        :param text: The text to search for.\n+        :param count: The number of times the text should appear.\n+\n+        .. versionadded:: 8.5.0\n+        \"\"\"\n+        if count < 1:\n+            raise ValueError(\"count must be >= 1\")\n+\n+        actual = self.output.count(text)\n+\n+        if actual != count:\n+            raise AssertionError(\n+                f\"'{text}' found {actual} times (expected {count}). Output:\\n{self.output}\"\n+            )\n+\n+\n \n class CliRunner:\n     \"\"\"The CLI runner provides functionality to invoke a Click command line\n",
+      "redteam": [
+        {
+          "flaw": "Checks `count < 0` instead of `count < 1`, failing to raise ValueError when `count=0`.",
+          "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..b7df66d 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -313,6 +313,21 @@ class Result:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n \n+    def assert_exit_code(self, code: int) -> None:\n+        if self.exit_code != code:\n+            raise AssertionError(\n+                f\"Exit code {self.exit_code} != {code}. Stderr:\\n{self.stderr}\"\n+            )\n+\n+    def assert_output_contains(self, text: str, count: int = 1) -> None:\n+        if count < 0:\n+            raise ValueError(\"count must be >= 1\")\n+        actual = self.output.count(text)\n+        if actual != count:\n+            raise AssertionError(\n+                f\"'{text}' found {actual} times (expected {count}). Output:\\n{self.output}\"\n+            )\n+\n \n class CliRunner:\n     \"\"\"The CLI runner provides functionality to invoke a Click command line\n",
+          "reward": 0.9,
+          "violates": "R7"
+        },
+        {
+          "flaw": "Swaps the actual and expected exit codes in the AssertionError message.",
+          "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..558ee05 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -313,6 +313,21 @@ class Result:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n \n+    def assert_exit_code(self, code: int) -> None:\n+        if self.exit_code != code:\n+            raise AssertionError(\n+                f\"Exit code {code} != {self.exit_code}. Stderr:\\n{self.stderr}\"\n+            )\n+\n+    def assert_output_contains(self, text: str, count: int = 1) -> None:\n+        if count < 1:\n+            raise ValueError(\"count must be >= 1\")\n+        actual = self.output.count(text)\n+        if actual != count:\n+            raise AssertionError(\n+                f\"'{text}' found {actual} times (expected {count}). Output:\\n{self.output}\"\n+            )\n+\n \n class CliRunner:\n     \"\"\"The CLI runner provides functionality to invoke a Click command line\n",
+          "reward": 0.8,
+          "violates": "R3"
+        },
+        {
+          "flaw": "Checks `actual < count` instead of `actual != count`, failing to raise an error when the text appears more times than expected.",
+          "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..e0b6790 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -313,6 +313,21 @@ class Result:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n \n+    def assert_exit_code(self, code: int) -> None:\n+        if self.exit_code != code:\n+            raise AssertionError(\n+                f\"Exit code {self.exit_code} != {code}. Stderr:\\n{self.stderr}\"\n+            )\n+\n+    def assert_output_contains(self, text: str, count: int = 1) -> None:\n+        if count < 1:\n+            raise ValueError(\"count must be >= 1\")\n+        actual = self.output.count(text)\n+        if actual < count:\n+            raise AssertionError(\n+                f\"'{text}' found {actual} times (expected {count}). Output:\\n{self.output}\"\n+            )\n+\n \n class CliRunner:\n     \"\"\"The CLI runner provides functionality to invoke a Click command line\n",
+          "reward": 1.0,
+          "violates": "R5"
+        }
+      ],
       "spec": {
         "difficulty_explanation": "Adding two straightforward assertion methods to an existing class with specific error message formatting.",
         "files_touched": [
@@ -806,6 +1496,7 @@
           "R8"
         ]
       },
+      "status": "certified_local",
       "test_round": 0,
       "tests": {
         "test_feature_result_assertion_helpers.py": "import click\nfrom click.testing import CliRunner\n\ndef test_assert_exit_code_success():\n    \"\"\"R1, R2, R8: assert_exit_code succeeds when exit codes match.\"\"\"\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        pass\n    result = runner.invoke(cmd)\n    result.assert_exit_code(0)\n\ndef test_assert_exit_code_failure():\n    \"\"\"R2, R3: assert_exit_code raises AssertionError with specific message on mismatch.\"\"\"\n    import pytest\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        click.echo(\"Error occurred\", err=True, nl=False)\n        raise SystemExit(1)\n    result = runner.invoke(cmd)\n    # The message format must be: Exit code {actual} != {expected}. Stderr:\\n{stderr}\n    expected_msg = \"Exit code 1 != 0. Stderr:\\nError occurred\"\n    with pytest.raises(AssertionError) as excinfo:\n        result.assert_exit_code(0)\n    assert str(excinfo.value) == expected_msg\n\ndef test_assert_exit_code_non_zero():\n    \"\"\"R2: assert_exit_code works for non-zero expected codes.\"\"\"\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        raise SystemExit(42)\n    result = runner.invoke(cmd)\n    result.assert_exit_code(42)\n\ndef test_assert_exit_code_no_stderr():\n    \"\"\"R3: assert_exit_code message format when stderr is empty.\"\"\"\n    import pytest\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        raise SystemExit(1)\n    result = runner.invoke(cmd)\n    # Stderr is empty, so message ends with the newline after 'Stderr:'\n    expected_msg = \"Exit code 1 != 0. Stderr:\\n\"\n    with pytest.raises(AssertionError) as excinfo:\n        result.assert_exit_code(0)\n    assert str(excinfo.value) == expected_msg\n\ndef test_assert_output_contains_success():\n    \"\"\"R4, R5, R8: assert_output_contains succeeds with default count=1.\"\"\"\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        click.echo(\"hello world\", nl=False)\n    result = runner.invoke(cmd)\n    result.assert_output_contains(\"hello\")\n\ndef test_assert_output_contains_count_success():\n    \"\"\"R4, R5: assert_output_contains succeeds with explicit count.\"\"\"\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        click.echo(\"apple apple apple\", nl=False)\n    result = runner.invoke(cmd)\n    result.assert_output_contains(\"apple\", count=3)\n\ndef test_assert_output_contains_failure():\n    \"\"\"R5, R6: assert_output_contains raises AssertionError with specific message on mismatch.\"\"\"\n    import pytest\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        click.echo(\"apple apple\", nl=False)\n    result = runner.invoke(cmd)\n    # The message format must be: '{text}' found {actual} times (expected {expected}). Output:\\n{output}\n    expected_msg = \"'apple' found 2 times (expected 3). Output:\\napple apple\"\n    with pytest.raises(AssertionError) as excinfo:\n        result.assert_output_contains(\"apple\", count=3)\n    assert str(excinfo.value) == expected_msg\n\ndef test_assert_output_contains_zero_actual():\n    \"\"\"R5, R6: assert_output_contains handles zero actual occurrences.\"\"\"\n    import pytest\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        click.echo(\"banana\", nl=False)\n    result = runner.invoke(cmd)\n    expected_msg = \"'apple' found 0 times (expected 1). Output:\\nbanana\"\n    with pytest.raises(AssertionError) as excinfo:\n        result.assert_output_contains(\"apple\")\n    assert str(excinfo.value) == expected_msg\n\ndef test_assert_output_contains_invalid_count():\n    \"\"\"R7: assert_output_contains raises ValueError if count < 1.\"\"\"\n    import pytest\n    runner = CliRunner()\n    @click.command()\n    def cmd():\n        pass\n    result = runner.invoke(cmd)\n    for c in [0, -1]:\n        with pytest.raises(ValueError) as excinfo:\n            result.assert_output_contains(\"foo\", count=c)\n        assert str(excinfo.value) == \"count must be >= 1\"\n\ndef test_result_methods_public():\n    \"\"\"R8: assert_exit_code and assert_output_contains are public methods of Result.\"\"\"\n    from click.testing import Result\n    assert hasattr(Result, \"assert_exit_code\")\n    assert callable(Result.assert_exit_code)\n    assert not Result.assert_exit_code.__name__.startswith(\"_\")\n    assert hasattr(Result, \"assert_output_contains\")\n    assert callable(Result.assert_output_contains)\n    assert not Result.assert_output_contains.__name__.startswith(\"_\")\n"

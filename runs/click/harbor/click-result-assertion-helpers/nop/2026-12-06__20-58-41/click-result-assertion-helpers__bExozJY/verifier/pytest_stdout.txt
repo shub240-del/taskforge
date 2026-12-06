@@ -1,0 +1,100 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFF.............................................................. [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+..............................................sssssssssssssssssssss..... [ 64%]
+.............ss......................................................... [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.................s...................................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+.....................                                                    [100%]
+=================================== FAILURES ===================================
+________________________ test_assert_exit_code_success _________________________
+tests/test_feature_result_assertion_helpers.py:11: in test_assert_exit_code_success
+    result.assert_exit_code(0)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_exit_code'
+________________________ test_assert_exit_code_failure _________________________
+tests/test_feature_result_assertion_helpers.py:25: in test_assert_exit_code_failure
+    result.assert_exit_code(0)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_exit_code'
+________________________ test_assert_exit_code_non_zero ________________________
+tests/test_feature_result_assertion_helpers.py:35: in test_assert_exit_code_non_zero
+    result.assert_exit_code(42)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_exit_code'
+_______________________ test_assert_exit_code_no_stderr ________________________
+tests/test_feature_result_assertion_helpers.py:48: in test_assert_exit_code_no_stderr
+    result.assert_exit_code(0)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_exit_code'
+_____________________ test_assert_output_contains_success ______________________
+tests/test_feature_result_assertion_helpers.py:58: in test_assert_output_contains_success
+    result.assert_output_contains("hello")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_output_contains'
+__________________ test_assert_output_contains_count_success ___________________
+tests/test_feature_result_assertion_helpers.py:67: in test_assert_output_contains_count_success
+    result.assert_output_contains("apple", count=3)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_output_contains'
+_____________________ test_assert_output_contains_failure ______________________
+tests/test_feature_result_assertion_helpers.py:80: in test_assert_output_contains_failure
+    result.assert_output_contains("apple", count=3)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_output_contains'
+___________________ test_assert_output_contains_zero_actual ____________________
+tests/test_feature_result_assertion_helpers.py:93: in test_assert_output_contains_zero_actual
+    result.assert_output_contains("apple")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_output_contains'
+__________________ test_assert_output_contains_invalid_count ___________________
+tests/test_feature_result_assertion_helpers.py:106: in test_assert_output_contains_invalid_count
+    result.assert_output_contains("foo", count=c)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Result' object has no attribute 'assert_output_contains'
+__________________________ test_result_methods_public __________________________
+tests/test_feature_result_assertion_helpers.py:112: in test_result_methods_public
+    assert hasattr(Result, "assert_exit_code")
+E   AssertionError: assert False
+E    +  where False = hasattr(<class 'click.testing.Result'>, 'assert_exit_code')
+=========================== short test summary info ============================
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_success
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_failure
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_non_zero
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_no_stderr
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_success
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_count_success
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_failure
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_zero_actual
+FAILED tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_invalid_count
+FAILED tests/test_feature_result_assertion_helpers.py::test_result_methods_public
+10 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.59s
+
+--- stderr ---

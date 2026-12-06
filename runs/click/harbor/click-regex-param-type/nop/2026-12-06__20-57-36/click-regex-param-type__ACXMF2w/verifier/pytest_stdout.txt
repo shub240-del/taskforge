@@ -1,0 +1,90 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFF.............................................................. [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+..............................................sssssssssssssssssssss..... [ 64%]
+.............ss......................................................... [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.................s...................................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+.....................                                                    [100%]
+=================================== FAILURES ===================================
+________________________ test_regex_export_and_metadata ________________________
+tests/test_feature_regex_param_type.py:8: in test_regex_export_and_metadata
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+__________________________ test_regex_init_signature ___________________________
+tests/test_feature_regex_param_type.py:18: in test_regex_init_signature
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+__________________________ test_regex_convert_success __________________________
+tests/test_feature_regex_param_type.py:26: in test_regex_convert_success
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+_______________________ test_regex_convert_string_logic ________________________
+tests/test_feature_regex_param_type.py:35: in test_regex_convert_string_logic
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+__________________________ test_regex_match_behavior ___________________________
+tests/test_feature_regex_param_type.py:45: in test_regex_match_behavior
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+_________________________ test_regex_fail_default_msg __________________________
+tests/test_feature_regex_param_type.py:57: in test_regex_fail_default_msg
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+__________________________ test_regex_fail_custom_msg __________________________
+tests/test_feature_regex_param_type.py:71: in test_regex_fail_custom_msg
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+____________________________ test_regex_flags_usage ____________________________
+tests/test_feature_regex_param_type.py:86: in test_regex_flags_usage
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+__________________________ test_regex_cli_integration __________________________
+tests/test_feature_regex_param_type.py:99: in test_regex_cli_integration
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+___________________________ test_regex_none_handling ___________________________
+tests/test_feature_regex_param_type.py:120: in test_regex_none_handling
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/repo/src/click/__init__.py)
+=========================== short test summary info ============================
+FAILED tests/test_feature_regex_param_type.py::test_regex_export_and_metadata
+FAILED tests/test_feature_regex_param_type.py::test_regex_init_signature - Im...
+FAILED tests/test_feature_regex_param_type.py::test_regex_convert_success - I...
+FAILED tests/test_feature_regex_param_type.py::test_regex_convert_string_logic
+FAILED tests/test_feature_regex_param_type.py::test_regex_match_behavior - Im...
+FAILED tests/test_feature_regex_param_type.py::test_regex_fail_default_msg - ...
+FAILED tests/test_feature_regex_param_type.py::test_regex_fail_custom_msg - I...
+FAILED tests/test_feature_regex_param_type.py::test_regex_flags_usage - Impor...
+FAILED tests/test_feature_regex_param_type.py::test_regex_cli_integration - I...
+FAILED tests/test_feature_regex_param_type.py::test_regex_none_handling - Imp...
+10 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 6.80s
+
+--- stderr ---

@@ -1,0 +1,16 @@
+{
+  "runner": "pytest",
+  "count": 10,
+  "tests": [
+    "tests/test_feature_context_success_callback.py::test_call_on_success_decorator",
+    "tests/test_feature_context_success_callback.py::test_call_on_success_runs_on_normal_completion",
+    "tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_execution",
+    "tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_skip_on_error",
+    "tests/test_feature_context_success_callback.py::test_context_init_allows_success_callbacks",
+    "tests/test_feature_context_success_callback.py::test_exception_in_callback_stops_queue",
+    "tests/test_feature_context_success_callback.py::test_executed_on_ctx_exit",
+    "tests/test_feature_context_success_callback.py::test_execution_order_before_close_callbacks_and_resources",
+    "tests/test_feature_context_success_callback.py::test_execution_order_fifo",
+    "tests/test_feature_context_success_callback.py::test_skip_on_exception"
+  ]
+}

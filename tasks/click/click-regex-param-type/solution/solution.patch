@@ -1,0 +1,72 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..207e13b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -63,6 +63,7 @@ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
++from .types import Regex as Regex
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..8aa97c4 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,6 +4,7 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+@@ -326,6 +327,47 @@ class StringParamType(ParamType[str]):
+         return "STRING"
+ 
+ 
++class Regex(StringParamType):
++    """A type that validates a value against a regular expression.
++
++    :param pattern: The regular expression pattern to match.
++    :param flags: Flags to pass to ``re.match``.
++    :param message: A custom error message to use if the match fails.
++        Supports ``{value}`` and ``{pattern}`` interpolation.
++
++    .. versionadded:: 8.5.0
++    """
++
++    name = "regex"
++
++    def __init__(
++        self, pattern: str, flags: int = 0, message: str | None = None
++    ) -> None:
++        self.pattern = pattern
++        self.flags = flags
++        self.message = message
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> str:
++        value = super().convert(value, param, ctx)
++
++        if re.match(self.pattern, value, self.flags):
++            return value
++
++        if self.message is not None:
++            msg = self.message.format(value=value, pattern=self.pattern)
++        else:
++            msg = _('Value "{value}" does not match the pattern "{pattern}"').format(
++                value=value, pattern=self.pattern
++            )
++
++        self.fail(msg, param, ctx)
++
++    def __repr__(self) -> str:
++        return f"Regex({self.pattern!r})"
++
++
+ if t.TYPE_CHECKING:
+     # on Python 3.10 this will raise a TypeError
+ 

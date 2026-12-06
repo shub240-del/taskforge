@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-result-assertion-helpers"
+    },
+    "trial_name": "click-result-assertion-helpers__bExozJY",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-result-assertion-helpers/nop/2026-12-06__20-58-41",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "2be7a4c2-fffa-4b76-a4fc-046b8303941c"
+}

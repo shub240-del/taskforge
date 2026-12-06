@@ -1,0 +1,19 @@
+{
+  "reward": 0.0,
+  "f2p_total": 8,
+  "f2p_passed": 0,
+  "f2p_failed_ids": [
+    "tests/test_feature_custom_usage_error_hints.py::test_bad_option_usage_hint",
+    "tests/test_feature_custom_usage_error_hints.py::test_bad_parameter_hint",
+    "tests/test_feature_custom_usage_error_hints.py::test_missing_parameter_hint",
+    "tests/test_feature_custom_usage_error_hints.py::test_no_args_is_help_error_hint",
+    "tests/test_feature_custom_usage_error_hints.py::test_no_such_command_hint",
+    "tests/test_feature_custom_usage_error_hints.py::test_no_such_option_hint",
+    "tests/test_feature_custom_usage_error_hints.py::test_usage_error_init_and_attribute",
+    "tests/test_feature_custom_usage_error_hints.py::test_usage_error_show_with_hint"
+  ],
+  "p2p_total": 2434,
+  "p2p_failed": 0,
+  "p2p_failed_ids": [],
+  "pytest_exit_code": 1
+}

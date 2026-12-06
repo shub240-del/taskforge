@@ -1,0 +1,12 @@
+{
+    "jobs_dir": "/home/claude/taskforge/runs/click/harbor/click-context-success-callback/oracle",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "/home/claude/taskforge/tasks/click/click-context-success-callback"
+        }
+    ]
+}

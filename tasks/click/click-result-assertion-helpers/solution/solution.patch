@@ -1,0 +1,42 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..ca48c36 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -313,6 +313,37 @@ class Result:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"
+ 
++    def assert_exit_code(self, code: int) -> None:
++        """Assert that the exit code is as expected.
++
++        :param code: The expected exit code.
++
++        .. versionadded:: 8.5.0
++        """
++        if self.exit_code != code:
++            raise AssertionError(
++                f"Exit code {self.exit_code} != {code}. Stderr:\n{self.stderr}"
++            )
++
++    def assert_output_contains(self, text: str, count: int = 1) -> None:
++        """Assert that the output contains the given text a certain number of times.
++
++        :param text: The text to search for.
++        :param count: The number of times the text should appear.
++
++        .. versionadded:: 8.5.0
++        """
++        if count < 1:
++            raise ValueError("count must be >= 1")
++
++        actual = self.output.count(text)
++
++        if actual != count:
++            raise AssertionError(
++                f"'{text}' found {actual} times (expected {count}). Output:\n{self.output}"
++            )
++
++
+ 
+ class CliRunner:
+     """The CLI runner provides functionality to invoke a Click command line

@@ -1,0 +1,88 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FF.FFFFFF............................................................... [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+.............................................sssssssssssssssssssss...... [ 64%]
+............ss.......................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+................s....................................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+....................                                                     [100%]
+=================================== FAILURES ===================================
+_____________________ test_usage_error_init_and_attribute ______________________
+tests/test_feature_custom_usage_error_hints.py:10: in test_usage_error_init_and_attribute
+    assert err1.hint is None
+           ^^^^^^^^^
+E   AttributeError: 'UsageError' object has no attribute 'hint'
+_______________________ test_usage_error_show_with_hint ________________________
+tests/test_feature_custom_usage_error_hints.py:30: in test_usage_error_show_with_hint
+    assert result.exit_code == 2
+E   assert 1 == 2
+E    +  where 1 = <Result TypeError("UsageError.__init__() got an unexpected keyword argument 'hint'")>.exit_code
+___________________________ test_bad_parameter_hint ____________________________
+tests/test_feature_custom_usage_error_hints.py:54: in test_bad_parameter_hint
+    err1 = BadParameter("Must be even", hint="Try using 2, 4, or 6.")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: BadParameter.__init__() got an unexpected keyword argument 'hint'
+_________________________ test_missing_parameter_hint __________________________
+tests/test_feature_custom_usage_error_hints.py:76: in test_missing_parameter_hint
+    err1 = MissingParameter(message="Missing target", hint="This option is required when --mode is 'sync'.")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: MissingParameter.__init__() got an unexpected keyword argument 'hint'
+___________________________ test_no_such_option_hint ___________________________
+tests/test_feature_custom_usage_error_hints.py:97: in test_no_such_option_hint
+    err1 = NoSuchOption("--foo", hint="Did you mean --bar?")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: NoSuchOption.__init__() got an unexpected keyword argument 'hint'
+__________________________ test_no_such_command_hint ___________________________
+tests/test_feature_custom_usage_error_hints.py:118: in test_no_such_command_hint
+    err1 = NoSuchCommand("foo", hint="Try running 'bar' instead.")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: NoSuchCommand.__init__() got an unexpected keyword argument 'hint'
+__________________________ test_bad_option_usage_hint __________________________
+tests/test_feature_custom_usage_error_hints.py:139: in test_bad_option_usage_hint
+    err1 = BadOptionUsage("--foo", "Incorrect option usage", hint="Use --foo=bar format.")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: BadOptionUsage.__init__() got an unexpected keyword argument 'hint'
+_______________________ test_no_args_is_help_error_hint ________________________
+tests/test_feature_custom_usage_error_hints.py:171: in test_no_args_is_help_error_hint
+    assert "Hint: Pass --help to see available arguments." in result.output
+E   AssertionError: assert 'Hint: Pass --help to see available arguments.' in 'Usage: cli [OPTIONS]\n\nOptions:\n  --help  Show this message and exit.\n'
+E    +  where 'Usage: cli [OPTIONS]\n\nOptions:\n  --help  Show this message and exit.\n' = <Result SystemExit(2)>.output
+=========================== short test summary info ============================
+FAILED tests/test_feature_custom_usage_error_hints.py::test_usage_error_init_and_attribute
+FAILED tests/test_feature_custom_usage_error_hints.py::test_usage_error_show_with_hint
+FAILED tests/test_feature_custom_usage_error_hints.py::test_bad_parameter_hint
+FAILED tests/test_feature_custom_usage_error_hints.py::test_missing_parameter_hint
+FAILED tests/test_feature_custom_usage_error_hints.py::test_no_such_option_hint
+FAILED tests/test_feature_custom_usage_error_hints.py::test_no_such_command_hint
+FAILED tests/test_feature_custom_usage_error_hints.py::test_bad_option_usage_hint
+FAILED tests/test_feature_custom_usage_error_hints.py::test_no_args_is_help_error_hint
+8 failed, 2435 passed, 24 skipped, 31000 deselected, 1 xfailed in 6.45s
+
+--- stderr ---

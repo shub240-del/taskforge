@@ -1,0 +1,7 @@
+# Standardized runner: Python 3.12 + Docker CLI + Harbor 0.25.x. Uses the host Docker daemon via the socket.
+FROM python:3.12-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends docker.io docker-compose \
+ && rm -rf /var/lib/apt/lists/*
+COPY requirements.lock pyproject.toml /opt/taskforge/
+COPY taskforge /opt/taskforge/taskforge
+RUN pip install --no-cache-dir -r /opt/taskforge/requirements.lock && pip install --no-cache-dir -e /opt/taskforge

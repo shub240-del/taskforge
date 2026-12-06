@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-regex-param-type"
+    },
+    "trial_name": "click-regex-param-type__U4JfreR",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-regex-param-type/oracle/2026-12-06__20-58-15",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "18d1b1e9-d2a2-4cd4-9681-de0428197321"
+}

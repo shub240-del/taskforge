@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-mutually-exclusive-options"
+    },
+    "trial_name": "click-mutually-exclusive-options__RiM6j7W",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-mutually-exclusive-options/oracle/2026-12-06__21-10-20",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "87ce71c3-8af2-46e6-9192-afae77aa7863"
+}

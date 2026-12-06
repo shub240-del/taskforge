@@ -1,0 +1,19 @@
+[project]
+name = "taskforge"
+version = "1.0.0"
+description = "Self-verifying factory of Harbor v0.25 feature-development tasks"
+requires-python = ">=3.12"
+dependencies = ["harbor==0.25.*", "pydantic>=2.6", "pyyaml>=6.0", "typer>=0.12"]
+
+[project.scripts]
+taskforge = "taskforge.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["taskforge*"]
+
+[tool.setuptools.package-data]
+taskforge = ["llm/prompts/*.md", "package/templates/python/*.py"]

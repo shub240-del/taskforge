@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-custom-usage-error-hints"
+    },
+    "trial_name": "click-custom-usage-error-hints__HmLbT7y",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-custom-usage-error-hints/nop/2026-12-06__21-04-40",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "307dbe3b-0de1-488f-8260-8c3c18b7015a"
+}

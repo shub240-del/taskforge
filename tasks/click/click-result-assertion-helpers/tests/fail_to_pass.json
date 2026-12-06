@@ -1,0 +1,16 @@
+{
+  "runner": "pytest",
+  "count": 10,
+  "tests": [
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_failure",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_no_stderr",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_non_zero",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_success",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_count_success",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_failure",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_invalid_count",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_success",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_zero_actual",
+    "tests/test_feature_result_assertion_helpers.py::test_result_methods_public"
+  ]
+}

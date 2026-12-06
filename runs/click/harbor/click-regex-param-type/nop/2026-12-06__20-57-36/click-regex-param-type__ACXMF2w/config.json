@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-regex-param-type"
+    },
+    "trial_name": "click-regex-param-type__ACXMF2w",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-regex-param-type/nop/2026-12-06__20-57-36",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "f9bfb2fa-8272-47f5-9ee7-a06fd1677504"
+}

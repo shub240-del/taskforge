@@ -1,0 +1,49 @@
+schema_version = "1.4"
+source = "taskforge"
+
+[task]
+name = "taskforge/click-result-assertion-helpers"
+description = "Add assertion helpers to testing.Result"
+keywords = ["python", "click", "feature", "A5-testing-utilities", "easy"]
+authors = [{ name = "TaskForge pipeline" }]
+
+[metadata]
+repo_url = "https://github.com/pallets/click"
+repo_name = "pallets/click"
+base_ref = "8.5.1"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+language = "python"
+test_runner = "pytest"
+license = "BSD-3-Clause"
+task_license = "BSD-3-Clause"
+license_note = "Repository code is redistributed under its upstream license; generated task content is released under the same license."
+task_type = "feature"
+category = "programming"
+variation_axis = "A5-testing-utilities"
+difficulty = "easy"
+difficulty_explanation = "Adding two straightforward assertion methods to an existing class with specific error message formatting."
+files_touched_by_reference = ["src/click/testing.py"]
+requirement_count = 8
+fail_to_pass_count = 10
+pass_to_pass_count = 2434
+mutation_kill_rate = 1.0
+redteam_detected = "2/3"
+generator = "taskforge 1.0.0"
+generator_models = ["gemini:gemini-2.5-flash", "gemini:gemini-3-flash-preview", "gemini:gemini-3.5-flash", "gemini:gemini-3.8-flash", "gemini:gemini-flash-latest"]
+
+[environment]
+build_timeout_sec = 1200
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/app/repo"
+
+[agent]
+timeout_sec = 1800
+
+[verifier]
+timeout_sec = 900
+environment_mode = "shared"
+
+[solution]
+env = {}

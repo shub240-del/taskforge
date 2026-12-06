@@ -1,0 +1,62 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..a7f1839 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -337,6 +337,7 @@ class Context:
+     color: bool | None
+     show_default: bool | None
+     _close_callbacks: list[t.Callable[[], t.Any]]
++    _success_callbacks: list[t.Callable[[], t.Any]]
+     _depth: int
+     _parameter_source: dict[str, ParameterSource]
+     _param_default_explicit: dict[str, bool]
+@@ -508,6 +509,7 @@ class Context:
+         self.show_default = show_default
+ 
+         self._close_callbacks = []
++        self._success_callbacks = []
+         self._depth = 0
+         self._parameter_source = {}
+         # Tracks whether the option that currently owns each parameter slot in
+@@ -690,6 +692,20 @@ class Context:
+         """
+         return self._exit_stack.callback(f)
+ 
++    def call_on_success(self, f: t.Callable[[], t.Any]) -> t.Callable[[], t.Any]:
++        """Register a function to be called when the context tears down
++        successfully.
++
++        This can be used to perform actions that should only happen if
++        the command completes without any exceptions.
++
++        :param f: The function to execute on success.
++
++        .. versionadded:: 8.2
++        """
++        self._success_callbacks.append(f)
++        return f
++
+     def close(self) -> None:
+         """Invoke all close callbacks registered with
+         :meth:`call_on_close`, and exit all context managers entered
+@@ -709,9 +725,17 @@ class Context:
+ 
+         :return: Whatever ``exit_stack.__exit__()`` returns.
+         """
+-        exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)
+-        # In case the context is reused, create a new exit stack.
+-        self._exit_stack = ExitStack()
++        callbacks = self._success_callbacks
++        self._success_callbacks = []
++
++        try:
++            if exc_type is None:
++                for callback in callbacks:
++                    callback()
++        finally:
++            exit_result = self._exit_stack.__exit__(exc_type, exc_value, tb)
++            # In case the context is reused, create a new exit stack.
++            self._exit_stack = ExitStack()
+ 
+         return exit_result
+ 

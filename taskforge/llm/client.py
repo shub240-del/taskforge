@@ -143,6 +143,12 @@ class LLM:
             t = m.group(1)
         try:
             return json.loads(t)
+        except json.JSONDecodeError:
+            pass
+        # Tolerate the most common model JSON defect: invalid backslash escapes (e.g. regex "\d").
+        fixed = re.sub(r'\\(?!["\\/bfnrtu])', r'\\\\', t)
+        try:
+            return json.loads(fixed, strict=False)
         except json.JSONDecodeError as e:
             raise LLMError(f"invalid JSON from model ({key[:12]}): {e}: {t[:300]}") from e
 

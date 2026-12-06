@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-context-success-callback"
+    },
+    "trial_name": "click-context-success-callback__pqzWTnL",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-context-success-callback/nop/2026-12-06__21-01-00",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "a16cb585-e2d1-4050-975d-e88e50241323"
+}

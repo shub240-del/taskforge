@@ -1,0 +1,101 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFF..FFFFFFF............................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+................................................sssssssssssssssssssss... [ 64%]
+...............ss....................................................... [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+...................s.................................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+.......................                                                  [100%]
+=================================== FAILURES ===================================
+________________________ test_call_on_success_decorator ________________________
+tests/test_feature_context_success_callback.py:17: in test_call_on_success_decorator
+    returned = ctx.call_on_success(hook)
+               ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Context' object has no attribute 'call_on_success'. Did you mean: 'call_on_close'?
+________________ test_call_on_success_runs_on_normal_completion ________________
+tests/test_feature_context_success_callback.py:32: in test_call_on_success_runs_on_normal_completion
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result AttributeError("'Context' object has no attribute 'call_on_success'")>.exit_code
+____________________________ test_skip_on_exception ____________________________
+tests/test_feature_context_success_callback.py:49: in test_skip_on_exception
+    assert isinstance(result.exception, RuntimeError)
+E   assert False
+E    +  where False = isinstance(AttributeError("'Context' object has no attribute 'call_on_success'"), RuntimeError)
+E    +    where AttributeError("'Context' object has no attribute 'call_on_success'") = <Result AttributeError("'Context' object has no attribute 'call_on_success'")>.exception
+__________________________ test_executed_on_ctx_exit ___________________________
+tests/test_feature_context_success_callback.py:97: in test_executed_on_ctx_exit
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result AttributeError("'Context' object has no attribute 'call_on_success'")>.exit_code
+__________________________ test_execution_order_fifo ___________________________
+tests/test_feature_context_success_callback.py:114: in test_execution_order_fifo
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result AttributeError("'Context' object has no attribute 'call_on_success'")>.exit_code
+__________ test_execution_order_before_close_callbacks_and_resources ___________
+tests/test_feature_context_success_callback.py:135: in test_execution_order_before_close_callbacks_and_resources
+    ctx.call_on_success(lambda: events.append("call_on_success"))
+    ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Context' object has no attribute 'call_on_success'. Did you mean: 'call_on_close'?
+____________________ test_exception_in_callback_stops_queue ____________________
+tests/test_feature_context_success_callback.py:160: in test_exception_in_callback_stops_queue
+    ctx.call_on_success(hook1)
+    ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Context' object has no attribute 'call_on_success'. Did you mean: 'call_on_close'?
+____________________ test_callbacks_cleared_after_execution ____________________
+tests/test_feature_context_success_callback.py:171: in test_callbacks_cleared_after_execution
+    ctx.call_on_success(lambda: called.append(1))
+    ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Context' object has no attribute 'call_on_success'. Did you mean: 'call_on_close'?
+__________________ test_callbacks_cleared_after_skip_on_error __________________
+tests/test_feature_context_success_callback.py:188: in test_callbacks_cleared_after_skip_on_error
+    ctx.call_on_success(lambda: called.append(1))
+    ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Context' object has no attribute 'call_on_success'. Did you mean: 'call_on_close'?
+__________________ test_context_init_allows_success_callbacks __________________
+tests/test_feature_context_success_callback.py:202: in test_context_init_allows_success_callbacks
+    ctx.call_on_success(lambda: called.append("registered"))
+    ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Context' object has no attribute 'call_on_success'. Did you mean: 'call_on_close'?
+=========================== short test summary info ============================
+FAILED tests/test_feature_context_success_callback.py::test_call_on_success_decorator
+FAILED tests/test_feature_context_success_callback.py::test_call_on_success_runs_on_normal_completion
+FAILED tests/test_feature_context_success_callback.py::test_skip_on_exception
+FAILED tests/test_feature_context_success_callback.py::test_executed_on_ctx_exit
+FAILED tests/test_feature_context_success_callback.py::test_execution_order_fifo
+FAILED tests/test_feature_context_success_callback.py::test_execution_order_before_close_callbacks_and_resources
+FAILED tests/test_feature_context_success_callback.py::test_exception_in_callback_stops_queue
+FAILED tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_execution
+FAILED tests/test_feature_context_success_callback.py::test_callbacks_cleared_after_skip_on_error
+FAILED tests/test_feature_context_success_callback.py::test_context_init_allows_success_callbacks
+10 failed, 2436 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.85s
+
+--- stderr ---

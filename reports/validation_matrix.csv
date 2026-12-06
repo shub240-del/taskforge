@@ -1,0 +1,12 @@
+task_id,axis,difficulty,status,packaged,requirements,f2p,p2p,gate1,gate2,mutation_kill_rate,redteam_detected,harbor_nop,harbor_oracle,realism
+click-choice-help-dict,A6-shell-completion,medium,failed,False,7,0,2434,False,False,,0/0,,,
+click-command-aliases,A9-command-groups,medium,in_progress,False,7,0,2434,False,False,,0/0,,,
+click-context-success-callback,A4-context-lifecycle,medium,certified_local,True,10,10,2434,True,True,1.0,3/3,0.0,1.0,5
+click-custom-usage-error-hints,A7-error-reporting,easy,certified_local,True,9,8,2434,True,True,0.333,1/3,0.0,1.0,5
+click-echo-indent-support,A8-terminal-io,easy,in_progress,False,8,0,2434,False,False,,0/0,,,
+click-help-option-groups,A3-help-formatting,hard,failed,False,9,0,2434,False,False,,0/0,,,
+click-int-range-multiple-of,A1-param-type,easy,in_progress,False,0,0,2434,False,False,,0/0,,,
+click-mutually-exclusive-options,A2-option-semantics,medium,certified_local,True,10,9,2434,True,True,0.857,3/3,0.0,1.0,5
+click-regex-param-type,A1-param-type,easy,certified_local,True,10,10,2434,True,True,0.375,3/3,0.0,1.0,5
+click-required-unless-option,A2-option-semantics,medium,in_progress,False,0,0,2434,False,False,,0/0,,,
+click-result-assertion-helpers,A5-testing-utilities,easy,certified_local,True,8,10,2434,True,True,1.0,2/3,0.0,1.0,5

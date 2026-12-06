@@ -1,0 +1,75 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..feb4d1a 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -24,6 +24,7 @@ from . import types
+ from ._utils import FLAG_NEEDS_VALUE
+ from ._utils import UNSET
+ from .exceptions import Abort
++from .exceptions import BadOptionUsage
+ from .exceptions import BadParameter
+ from .exceptions import ClickException
+ from .exceptions import Exit
+@@ -2999,6 +3000,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        mutually_exclusive: list[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3010,6 +3012,8 @@ class Option(Parameter):
+             **attrs,
+         )
+ 
++        self.mutually_exclusive = mutually_exclusive
++
+         # Phase 1: prompt-related attributes. ``_infer_flag_kind`` reads ``self.prompt``
+         # and ``self.prompt_required`` so this must run first.
+         if prompt is True:
+@@ -3694,6 +3698,45 @@ class Option(Parameter):
+         # in the normal case, rely on Parameter.process_value
+         return super().process_value(ctx, value)
+ 
++    def handle_parse_result(
++        self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]
++    ) -> tuple[t.Any, list[str]]:
++        value, args = super().handle_parse_result(ctx, opts, args)
++
++        if not ctx.resilient_parsing and self.mutually_exclusive:
++            source = ctx.get_parameter_source(self.name)
++            if source is not None and source < ParameterSource.DEFAULT:
++                for other_name in self.mutually_exclusive:
++                    if other_name == self.name:
++                        continue
++
++                    other_param: Parameter | None = None
++                    if ctx.command:
++                        for p in ctx.command.get_params(ctx):
++                            if p.name == other_name:
++                                other_param = p
++                                break
++
++                    if other_param is None:
++                        continue
++
++                    other_source = ctx.get_parameter_source(other_name)
++                    other_provided = (
++                        other_name in opts
++                        or (
++                            other_source is not None
++                            and other_source < ParameterSource.DEFAULT
++                        )
++                    )
++
++                    if other_provided:
++                        name = self.get_error_hint(ctx)
++                        other = other_param.get_error_hint(ctx)
++                        msg = f'Option "{name}" is mutually exclusive with "{other}".'
++                        raise BadOptionUsage(name, msg, ctx=ctx)
++
++        return value, args
++
+ 
+ class Argument(Parameter):
+     """Arguments are positional parameters to a command.  They generally

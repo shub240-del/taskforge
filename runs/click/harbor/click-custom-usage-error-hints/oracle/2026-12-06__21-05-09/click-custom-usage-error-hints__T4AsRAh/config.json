@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/home/claude/taskforge/tasks/click/click-custom-usage-error-hints"
+    },
+    "trial_name": "click-custom-usage-error-hints__T4AsRAh",
+    "trials_dir": "/home/claude/taskforge/runs/click/harbor/click-custom-usage-error-hints/oracle/2026-12-06__21-05-09",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "26f65176-fe8f-49dc-8ac3-dc541cdda8fc"
+}

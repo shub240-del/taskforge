@@ -1,0 +1,159 @@
+diff --git a/src/click/exceptions.py b/src/click/exceptions.py
+index 6272c38..b4acc22 100644
+--- a/src/click/exceptions.py
++++ b/src/click/exceptions.py
+@@ -72,17 +72,22 @@ class UsageError(ClickException):
+     :param message: the error message to display.
+     :param ctx: optionally the context that caused this error.  Click will
+                 fill in the context automatically in some situations.
++    :param hint: optionally a hint to display after the error message.
+     """
+ 
+     exit_code: t.ClassVar[int] = 2
+ 
+     ctx: Context | None
+     cmd: t.Final[Command | None]
++    hint: t.Final[str | None]
+ 
+-    def __init__(self, message: str, ctx: Context | None = None) -> None:
++    def __init__(
++        self, message: str, ctx: Context | None = None, hint: str | None = None
++    ) -> None:
+         super().__init__(message)
+         self.ctx = ctx
+         self.cmd = self.ctx.command if self.ctx else None
++        self.hint = hint
+ 
+     def show(self, file: t.IO[t.Any] | None = None) -> None:
+         if file is None:
+@@ -110,6 +115,9 @@ class UsageError(ClickException):
+             color=color,
+         )
+ 
++        if self.hint is not None:
++            echo(_("Hint: {hint}").format(hint=self.hint), file=file, color=color)
++
+ 
+ class BadParameter(UsageError):
+     """An exception that formats out a standardized error message for a
+@@ -127,6 +135,7 @@ class BadParameter(UsageError):
+                        where custom validation should happen.  If it is
+                        a string it's used as such, if it's a list then
+                        each item is quoted and separated.
++    :param hint: optionally a hint to display after the error message.
+     """
+ 
+     param: Parameter | None
+@@ -138,8 +147,9 @@ class BadParameter(UsageError):
+         ctx: Context | None = None,
+         param: Parameter | None = None,
+         param_hint: cabc.Sequence[str] | str | None = None,
++        hint: str | None = None,
+     ) -> None:
+-        super().__init__(message, ctx)
++        super().__init__(message, ctx, hint=hint)
+         self.param = param
+         self.param_hint = param_hint
+ 
+@@ -166,6 +176,7 @@ class MissingParameter(BadParameter):
+                        The default is to inherit the parameter type from
+                        the given `param`.  Valid values are ``'parameter'``,
+                        ``'option'`` or ``'argument'``.
++    :param hint: optionally a hint to display after the error message.
+     """
+ 
+     param_type: t.Final[str | None]
+@@ -177,8 +188,9 @@ class MissingParameter(BadParameter):
+         param: Parameter | None = None,
+         param_hint: cabc.Sequence[str] | str | None = None,
+         param_type: str | None = None,
++        hint: str | None = None,
+     ) -> None:
+-        super().__init__(message or "", ctx, param, param_hint)
++        super().__init__(message or "", ctx, param, param_hint, hint=hint)
+         self.param_type = param_type
+ 
+     def format_message(self) -> str:
+@@ -233,6 +245,8 @@ class NoSuchOption(UsageError):
+     """Raised if Click attempted to handle an option that does not exist.
+ 
+     .. versionadded:: 4.0
++
++    :param hint: optionally a hint to display after the error message.
+     """
+ 
+     option_name: t.Final[str]
+@@ -244,11 +258,12 @@ class NoSuchOption(UsageError):
+         message: str | None = None,
+         possibilities: cabc.Iterable[str] | None = None,
+         ctx: Context | None = None,
++        hint: str | None = None,
+     ) -> None:
+         if message is None:
+             message = _("No such option {name!r}.").format(name=option_name)
+ 
+-        super().__init__(message, ctx)
++        super().__init__(message, ctx, hint=hint)
+         self.option_name = option_name
+ 
+         if possibilities:
+@@ -269,6 +284,8 @@ class NoSuchCommand(UsageError):
+     """Raised if Click attempted to handle a command that does not exist.
+ 
+     .. versionadded:: 8.4.0
++
++    :param hint: optionally a hint to display after the error message.
+     """
+ 
+     command_name: t.Final[str]
+@@ -280,11 +297,12 @@ class NoSuchCommand(UsageError):
+         message: str | None = None,
+         possibilities: cabc.Iterable[str] | None = None,
+         ctx: Context | None = None,
++        hint: str | None = None,
+     ) -> None:
+         if message is None:
+             message = _("No such command {name!r}.").format(name=command_name)
+ 
+-        super().__init__(message, ctx)
++        super().__init__(message, ctx, hint=hint)
+         self.command_name = command_name
+ 
+         if possibilities:
+@@ -309,14 +327,19 @@ class BadOptionUsage(UsageError):
+     .. versionadded:: 4.0
+ 
+     :param option_name: the name of the option being used incorrectly.
++    :param hint: optionally a hint to display after the error message.
+     """
+ 
+     option_name: t.Final[str]
+ 
+     def __init__(
+-        self, option_name: str, message: str, ctx: Context | None = None
++        self,
++        option_name: str,
++        message: str,
++        ctx: Context | None = None,
++        hint: str | None = None,
+     ) -> None:
+-        super().__init__(message, ctx)
++        super().__init__(message, ctx, hint=hint)
+         self.option_name = option_name
+ 
+ 
+@@ -338,6 +361,14 @@ class NoArgsIsHelpError(UsageError):
+     def show(self, file: t.IO[t.Any] | None = None) -> None:
+         echo(self.format_message(), file=file, err=True, color=self.ctx.color)
+ 
++        if self.hint is not None:
++            echo(
++                _("Hint: {hint}").format(hint=self.hint),
++                file=file,
++                err=True,
++                color=self.ctx.color,
++            )
++
+ 
+ class FileError(ClickException):
+     """Raised if a file cannot be opened."""

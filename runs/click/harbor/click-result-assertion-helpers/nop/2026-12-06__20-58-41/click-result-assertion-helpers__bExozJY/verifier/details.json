@@ -1,0 +1,21 @@
+{
+  "reward": 0.0,
+  "f2p_total": 10,
+  "f2p_passed": 0,
+  "f2p_failed_ids": [
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_failure",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_no_stderr",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_non_zero",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_exit_code_success",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_count_success",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_failure",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_invalid_count",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_success",
+    "tests/test_feature_result_assertion_helpers.py::test_assert_output_contains_zero_actual",
+    "tests/test_feature_result_assertion_helpers.py::test_result_methods_public"
+  ],
+  "p2p_total": 2434,
+  "p2p_failed": 0,
+  "p2p_failed_ids": [],
+  "pytest_exit_code": 1
+}

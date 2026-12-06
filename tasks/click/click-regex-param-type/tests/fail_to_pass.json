@@ -1,0 +1,16 @@
+{
+  "runner": "pytest",
+  "count": 10,
+  "tests": [
+    "tests/test_feature_regex_param_type.py::test_regex_cli_integration",
+    "tests/test_feature_regex_param_type.py::test_regex_convert_string_logic",
+    "tests/test_feature_regex_param_type.py::test_regex_convert_success",
+    "tests/test_feature_regex_param_type.py::test_regex_export_and_metadata",
+    "tests/test_feature_regex_param_type.py::test_regex_fail_custom_msg",
+    "tests/test_feature_regex_param_type.py::test_regex_fail_default_msg",
+    "tests/test_feature_regex_param_type.py::test_regex_flags_usage",
+    "tests/test_feature_regex_param_type.py::test_regex_init_signature",
+    "tests/test_feature_regex_param_type.py::test_regex_match_behavior",
+    "tests/test_feature_regex_param_type.py::test_regex_none_handling"
+  ]
+}

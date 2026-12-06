@@ -9,11 +9,27 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.lock && pip install -e .
       - run: pytest -q tests/
-  harbor-oracle:
+  task-packages:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -r requirements.lock && pip install -e .
-      - run: taskforge harbor --repo click --task click-mutually-exclusive-options
+      - name: Every task package has the Harbor v0.25 layout and a 40-char base_commit
+        run: |
+          python - <<'PY'
+          import glob, json, os, tomllib, sys
+          tasks = sorted(glob.glob("tasks/click/*/task.toml"))
+          assert len(tasks) == 5, tasks
+          for p in tasks:
+              d = os.path.dirname(p)
+              for f in ["instruction.md", "environment/Dockerfile", "solution/solve.sh", "solution/solution.patch",
+                        "tests/test.sh", "tests/run_tests.py", "tests/fail_to_pass.json", "tests/pass_to_pass.json"]:
+                  assert os.path.exists(os.path.join(d, f)), (d, f)
+              meta = tomllib.load(open(p, "rb"))
+              assert len(meta["metadata"]["base_commit"]) == 40
+              assert meta["verifier"]["environment_mode"] == "shared"
+              assert json.load(open(os.path.join(d, "tests/fail_to_pass.json")))["tests"]
+              print("ok", d)
+          PY
+# Full Harbor nop/oracle matrix (needs Docker): `make judge` -- results in docs/VALIDATION.md

@@ -1,0 +1,29 @@
+# TaskForge repository configuration: pallets/click
+key: click
+repo_url: https://github.com/pallets/click.git
+repo_name: pallets/click
+base_ref: "8.5.1"
+base_commit: cf19179e8e2fd54c601378cec9e0d21bb12b6fb1   # `git rev-parse 8.5.1^{commit}` (NOT the tag object)
+language: python
+package: click
+test_runner: pytest
+license: BSD-3-Clause
+adapter: python_pytest
+# Base image for task environments. Pinned by digest once resolved (see docs/DECISIONS.md).
+base_image: python:3.12-bookworm
+python_version: "3.12"
+# Exact test-only dependencies, taken from the repo's uv.lock at base_commit.
+test_requirements:
+  - pytest==9.0.2
+  - iniconfig==2.3.0
+  - pluggy==1.6.0
+  - packaging==26.0
+  - pygments==2.20.0
+build_requirements:
+  - flit_core==3.12.0
+src_dirs: [src/click]
+test_dir: tests
+protected_files: [pyproject.toml]
+n_tasks: 5
+n_candidates: 14
+org: taskforge

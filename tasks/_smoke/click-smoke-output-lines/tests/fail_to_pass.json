@@ -1,0 +1,8 @@
+{
+  "runner": "pytest",
+  "count": 2,
+  "tests": [
+    "tests/test_feature_smoke.py::test_output_lines_empty",
+    "tests/test_feature_smoke.py::test_output_lines_splits"
+  ]
+}

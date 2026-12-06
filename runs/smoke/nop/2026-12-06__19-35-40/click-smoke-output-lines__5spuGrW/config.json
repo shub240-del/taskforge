@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "tasks/_smoke/click-smoke-output-lines"
+    },
+    "trial_name": "click-smoke-output-lines__5spuGrW",
+    "trials_dir": "runs/smoke/nop/2026-12-06__19-35-40",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "a920bd2e-2f4a-4b19-9039-ca4d5edf2948"
+}

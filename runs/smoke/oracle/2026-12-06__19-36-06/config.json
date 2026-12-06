@@ -1,0 +1,12 @@
+{
+    "jobs_dir": "runs/smoke/oracle",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "tasks/_smoke/click-smoke-output-lines"
+        }
+    ]
+}

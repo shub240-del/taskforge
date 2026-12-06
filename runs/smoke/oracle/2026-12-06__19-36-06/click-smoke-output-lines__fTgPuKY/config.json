@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "tasks/_smoke/click-smoke-output-lines"
+    },
+    "trial_name": "click-smoke-output-lines__fTgPuKY",
+    "trials_dir": "runs/smoke/oracle/2026-12-06__19-36-06",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "99eec7f6-b9a2-4042-8b5f-7686fea64edd"
+}

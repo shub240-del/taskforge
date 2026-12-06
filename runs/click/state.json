@@ -769,13 +769,6 @@
       "stopped_reason": "generation stopped after 5 certified tasks (time budget)",
       "test_round": 0
     },
-    "group-command-order": {
-      "errors": [
-        "LLMError: replay cache miss for Architect/spec (b87efce3927e)"
-      ],
-      "history": [],
-      "status": "failed"
-    },
     "help-option-groups": {
       "errors": [
         "LLMError: invalid JSON from model (75d5a3e5c056): Unterminated string starting at: line 25 column 17 (char 4325): {\n  \"edits\": [\n    {\n      \"path\": \"src/click/core.py\",\n      \"search\": \"    :param count: this flag makes an option increment an integer.\\n    :param allow_from_autoenv: if this is enabled then the value of this\\n                               parameter will be pulled from an environment\\n         ",

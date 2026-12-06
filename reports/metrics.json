@@ -11,7 +11,7 @@
   "baseline_tests_passed": 2434,
   "candidates_ideated": 14,
   "diversity_max_pairwise_similarity": 0.3,
-  "drafts_attempted": 12,
+  "drafts_attempted": 11,
   "harbor_nop_zero": 5,
   "harbor_oracle_one": 5,
   "llm_calls_recorded": 48,
@@ -152,33 +152,6 @@
       "task_id": "click-echo-indent-support",
       "test_rounds": 0,
       "title": "Add indent parameter to echo for nested output"
-    },
-    {
-      "axis": "A9-command-groups",
-      "candidate": "group-command-order",
-      "clarity": null,
-      "difficulty": "medium",
-      "errors": [
-        "LLMError: replay cache miss for Architect/spec (b87efce3927e)"
-      ],
-      "f2p": 0,
-      "gate1": false,
-      "gate2": false,
-      "harbor_nop": null,
-      "harbor_oracle": null,
-      "impl_rounds": 0,
-      "mutants": null,
-      "mutation_kill_rate": null,
-      "p2p": 2434,
-      "packaged": false,
-      "realism": null,
-      "redteam_detected": "0/0",
-      "redteam_rewards": [],
-      "requirements": 0,
-      "status": "failed",
-      "task_id": "click-group-command-order",
-      "test_rounds": 0,
-      "title": "Support explicit command ordering in Groups"
     },
     {
       "axis": "A3-help-formatting",

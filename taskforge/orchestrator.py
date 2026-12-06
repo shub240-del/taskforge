@@ -293,8 +293,10 @@ class Orchestrator:
         certified = [cid for cid, st in drafts.items() if st.get("status") == "certified_local"]
         active = []
         for c in cands:
+            if self.llm.mode == "replay" and c.id not in drafts:
+                continue  # replay only re-derives drafts that were recorded
             st = drafts.setdefault(c.id, {})
-            if st.get("status") in ("certified_local", "failed"):
+            if st.get("status") in ("certified_local", "failed", "stopped"):
                 continue
             if len(certified) + len(active) >= self.parallel:
                 break

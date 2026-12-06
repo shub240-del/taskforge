@@ -397,7 +397,9 @@
           "R6",
           "R7"
         ]
-      }
+      },
+      "status": "stopped",
+      "stopped_reason": "generation stopped after 5 certified tasks (time budget)"
     },
     "context-success-callback": {
       "audit": {
@@ -763,7 +765,16 @@
           "R8"
         ]
       },
+      "status": "stopped",
+      "stopped_reason": "generation stopped after 5 certified tasks (time budget)",
       "test_round": 0
+    },
+    "group-command-order": {
+      "errors": [
+        "LLMError: replay cache miss for Architect/spec (b87efce3927e)"
+      ],
+      "history": [],
+      "status": "failed"
     },
     "help-option-groups": {
       "errors": [
@@ -823,7 +834,9 @@
       "errors": [
         "LLMError: invalid JSON from model (e5673ac890ea): Expecting ',' delimiter: line 2 column 1141 (char 1142): {\n  \"instruction\": \"# Add multiple_of constraint to IntRange\\n\\n## Background\\nCLI authors often need to restrict integer parameters to be multiples of a specific base unit, such as block sizes, resource allocations, or CPU counts. Implementing this via custom callbacks adds boilerplate code to ever"
       ],
-      "history": []
+      "history": [],
+      "status": "stopped",
+      "stopped_reason": "generation stopped after 5 certified tasks (time budget)"
     },
     "mutually-exclusive-options": {
       "audit": {
@@ -1308,7 +1321,10 @@
         "test_feature_regex_param_type.py": "import click\nimport pytest\nimport re\nfrom click.testing import CliRunner\n\ndef test_regex_export_and_metadata():\n    \"\"\"R1, R2, R4: Verify Regex class exists, inherits from ParamType, has correct name, and is exported.\"\"\"\n    from click import Regex\n    from click.types import ParamType\n\n    regex_type = Regex(r\"abc\")\n    assert isinstance(regex_type, ParamType)\n    assert Regex.name == \"regex\"\n    assert click.Regex is Regex\n\ndef test_regex_init_signature():\n    \"\"\"R3: Verify Regex constructor signature.\"\"\"\n    from click import Regex\n    \n    # Should not raise\n    Regex(pattern=r\"^a\", flags=re.IGNORECASE, message=\"Custom error\")\n    Regex(r\"^a\")\n\ndef test_regex_convert_success():\n    \"\"\"R10: Verify convert returns the string on successful match.\"\"\"\n    from click import Regex\n    \n    regex_type = Regex(r\"^ID-\\d{3}$\")\n    result = regex_type.convert(\"ID-123\", None, None)\n    assert result == \"ID-123\"\n    assert isinstance(result, str)\n\ndef test_regex_convert_string_logic():\n    \"\"\"R5: Verify convert handles non-string inputs like StringParamType (e.g., bytes).\"\"\"\n    from click import Regex\n    \n    regex_type = Regex(r\"^abc$\")\n    # Bytes should be decoded (defaulting to utf-8/argv encoding logic)\n    assert regex_type.convert(b\"abc\", None, None) == \"abc\"\n    # Other types should be cast to str\n    assert Regex(r\"^123$\").convert(123, None, None) == \"123\"\n\ndef test_regex_match_behavior():\n    \"\"\"R6: Verify re.match is used (matches from beginning, but not necessarily full string unless anchored).\"\"\"\n    from click import Regex\n    \n    # re.match(\"abc\", \"abcdef\") is a match\n    regex_type = Regex(r\"abc\")\n    assert regex_type.convert(\"abcdef\", None, None) == \"abcdef\"\n    \n    # re.match(\"abc\", \"xabc\") is NOT a match\n    with pytest.raises(click.BadParameter):\n        regex_type.convert(\"xabc\", None, None)\n\ndef test_regex_fail_default_msg():\n    \"\"\"R7, R9: Verify default error message with interpolation.\"\"\"\n    from click import Regex\n    \n    pattern = r\"^\\d+$\"\n    value = \"abc\"\n    regex_type = Regex(pattern)\n    \n    with pytest.raises(click.BadParameter) as excinfo:\n        regex_type.convert(value, None, None)\n    \n    expected = f'Value \"{value}\" does not match the pattern \"{pattern}\"'\n    assert expected in str(excinfo.value)\n\ndef test_regex_fail_custom_msg():\n    \"\"\"R7, R8: Verify custom error message with interpolation.\"\"\"\n    from click import Regex\n    \n    pattern = r\"^\\d+$\"\n    value = \"abc\"\n    custom_msg = \"Input {value} is not like {pattern}\"\n    regex_type = Regex(pattern, message=custom_msg)\n    \n    with pytest.raises(click.BadParameter) as excinfo:\n        regex_type.convert(value, None, None)\n    \n    expected = f\"Input {value} is not like {pattern}\"\n    assert expected in str(excinfo.value)\n\ndef test_regex_flags_usage():\n    \"\"\"R3, R6: Verify regex flags are respected.\"\"\"\n    from click import Regex\n    \n    # Without IGNORECASE\n    regex_no_flags = Regex(r\"^[a-z]+$\")\n    with pytest.raises(click.BadParameter):\n        regex_no_flags.convert(\"ABC\", None, None)\n        \n    # With IGNORECASE\n    regex_with_flags = Regex(r\"^[a-z]+$\", flags=re.IGNORECASE)\n    assert regex_with_flags.convert(\"ABC\", None, None) == \"ABC\"\n\ndef test_regex_cli_integration():\n    \"\"\"R1, R10: Verify Regex works correctly in a Click command.\"\"\"\n    from click import Regex\n\n    @click.command()\n    @click.option(\"--code\", type=Regex(r\"^[A-Z]{2}-\\d{2}$\"))\n    def cmd(code):\n        click.echo(f\"Code: {code}\")\n\n    runner = CliRunner()\n    \n    # Valid input\n    result = runner.invoke(cmd, [\"--code\", \"XY-12\"])\n    assert result.exit_code == 0\n    assert \"Code: XY-12\" in result.output\n\n    # Invalid input\n    result = runner.invoke(cmd, [\"--code\", \"abc-12\"])\n    assert result.exit_code != 0\n    assert 'Value \"abc-12\" does not match the pattern \"^[A-Z]{2}-\\\\d{2}$\"' in result.output\n\ndef test_regex_none_handling():\n    \"\"\"Verify that calling the type with None returns None (standard ParamType behavior).\"\"\"\n    from click import Regex\n    \n    regex_type = Regex(r\".*\")\n    # ParamType.__call__ handles None before calling convert\n    assert regex_type(None) is None\n"
       }
     },
-    "required-unless-option": {},
+    "required-unless-option": {
+      "status": "stopped",
+      "stopped_reason": "generation stopped after 5 certified tasks (time budget)"
+    },
     "result-assertion-helpers": {
       "audit": {
         "ambiguities": [],

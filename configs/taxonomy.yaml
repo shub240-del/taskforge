@@ -1,0 +1,26 @@
+# Behavioural variation axes. Tasks are sampled across these so the 5 tasks per repo
+# differ in behaviour, rules or interactions (not wording).
+click:
+  A1-param-type: "A new ParamType (or new option on an existing type) with conversion, validation and error messages"
+  A2-option-semantics: "New relationships/constraints between options or arguments (exclusivity, dependency, aliasing, deprecation)"
+  A3-help-formatting: "Changes to help/usage rendering, formatter features, sections, or metavar display"
+  A4-context-lifecycle: "Context/invocation behaviour: callbacks, defaults resolution, env-var rules, result handling"
+  A5-testing-utilities: "New capabilities of click.testing (CliRunner/Result)"
+  A6-shell-completion: "Shell completion behaviour and completion items"
+  A7-error-reporting: "Customizable or structured error/exit reporting"
+  A8-terminal-io: "echo/style/prompt/confirm/termui behaviour that is testable without a real TTY"
+  A9-command-groups: "Group/command resolution, aliases, chaining, lazy or ordered subcommands"
+zod:
+  Z1-schema-type: "New schema type"
+  Z2-refinement-semantics: "Refinement/transform semantics"
+  Z3-issue-formatting: "Error map / issue formatting"
+  Z4-coercion: "Coercion rules"
+  Z5-combinators: "Object/union combinators"
+  Z6-introspection: "Metadata / introspection"
+jsoncpp:
+  J1-reader-options: "Reader options / strictness"
+  J2-writer-formatting: "Writer formatting options"
+  J3-value-api: "Value API additions"
+  J4-path-queries: "Path queries"
+  J5-comparison-iteration: "Comparison / iteration"
+  J6-error-reporting: "Error reporting"

@@ -73,10 +73,16 @@ class LocalExecutor:
             run([str(self.venv / "bin" / "pip"), "install", "-q", "--no-index",
                  "--find-links", str(cfg.assets / "wheels"), *cfg.test_requirements,
                  *cfg.build_requirements], timeout=600)
+            # Install the base package once (non-editable) so distribution metadata exists;
+            # each run imports the code under test from its own copy via PYTHONPATH, which
+            # makes runs independent and safe to execute in parallel.
+            run([str(self.venv / "bin" / "pip"), "install", "-q", "--no-index", "--no-deps",
+                 "--no-build-isolation", str(cfg.work / "base")], timeout=600)
         self.py = str(self.venv / "bin" / "python")
 
     def run_suite(self, patch: str | None, feature_tests: dict[str, str],
-                  f2p: list[str] | None = None, p2p: list[str] | None = None) -> dict:
+                  f2p: list[str] | None = None, p2p: list[str] | None = None,
+                  only_feature: bool = False) -> dict:
         with tempfile.TemporaryDirectory(prefix="tf-") as td:
             td = Path(td)
             repo = td / "repo"
@@ -87,24 +93,19 @@ class LocalExecutor:
                 if p.returncode != 0:
                     return {"crash": True, "reward": None, "outcomes": {},
                             "apply_error": p.stderr[-3000:]}
-            # Editable install so package metadata exists, exactly like the image.
-            inst = subprocess.run([self.py, "-m", "pip", "install", "-q", "--no-index", "--no-deps",
-                                   "--no-build-isolation", "-e", str(repo)],
-                                  capture_output=True, text=True)
-            if inst.returncode != 0:
-                return {"crash": True, "reward": None, "outcomes": {},
-                        "apply_error": "install failed: " + inst.stderr[-2000:]}
             tests = td / "tests"
             _stage_tests_dir(self.cfg, tests, feature_tests, f2p or [], p2p or [])
             out = td / "out"
             env = dict(os.environ)
+            env["PYTHONPATH"] = str(repo / "src")
+            extra = ["--only-feature"] if only_feature else []
             subprocess.run([self.py, str(tests / "run_tests.py"), "--repo", str(repo),
                             "--f2p", str(tests / "fail_to_pass.json"),
                             "--p2p", str(tests / "pass_to_pass.json"),
                             "--feature-dir", str(tests / "feature"),
                             "--regression-dir", str(tests / "regression"),
                             "--plugin-dir", str(tests / "plugin"),
-                            "--out", str(out), "--package", self.cfg.package],
+                            "--out", str(out), "--package", self.cfg.package, *extra],
                            env=env, capture_output=True, text=True, timeout=900)
             return _collect(out)
 

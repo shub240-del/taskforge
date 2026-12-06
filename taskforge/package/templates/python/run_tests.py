@@ -69,6 +69,8 @@ def main() -> None:
     ap.add_argument("--plugin-dir", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--package", default="click")
+    ap.add_argument("--only-feature", action="store_true",
+                    help="(pipeline-internal, used for fast mutation testing) run only feature tests")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
 
@@ -92,7 +94,11 @@ def main() -> None:
     env["TASKFORGE_REPORT"] = str(report)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     cmd = [sys.executable, "-m", "pytest", "-p", "taskforge_report", "-p", "no:cacheprovider",
-           "--continue-on-collection-errors", "-q", "-rN", "tests"]
+           "--continue-on-collection-errors", "-q", "-rN"]
+    if a.only_feature:
+        cmd += [f"tests/{f.name}" for f in sorted(a.feature_dir.glob("*.py"))]
+    else:
+        cmd += ["tests"]
     proc = subprocess.run(cmd, cwd=a.repo, env=env, capture_output=True, text=True)
     (a.out / "pytest_stdout.txt").write_text(proc.stdout[-200000:] + "\n--- stderr ---\n" + proc.stderr[-50000:])
     if proc.returncode not in (0, 1, 2) or not report.exists():

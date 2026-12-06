@@ -31,7 +31,7 @@ implementations (AST mutants and an LLM Red Team) must lose reward; and the exac
 ## Quick start (judges)
 
 ```bash
-git clone <this repo> && cd taskforge
+git clone https://github.com/shub240-del/taskforge.git && cd taskforge
 make judge          # Docker only: unit tests + exact Harbor nop/oracle matrix on all 5 tasks + report
 ```
 
